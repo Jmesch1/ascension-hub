@@ -33,11 +33,14 @@ export function openDataSheet({ sb, email }) {
         <label class="btn" for="d-file">Import a backup file</label>
         <input id="d-file" type="file" accept="application/json,.json" class="sr-only">
         <p class="msg" id="d-msg" role="status"></p>
+        ${sb ? '<button class="btn quiet" type="button" id="d-media">Check videos</button><div class="small" id="d-media-out" role="status"></div>' : ''}
         ${email ? `<div class="between"><span class="small muted">Signed in as ${email.replace(/[<>&"]/g, '')}</span><button class="btn text" type="button" id="d-out">Sign out</button></div>` : ''}`;
       const sync = body.querySelector('#d-sync');
       if (sync) sync.onclick = async () => { sync.disabled = true; await store.syncNow(); draw(); };
       body.querySelector('#d-export').onclick = () => { downloadExport(); toast('Backup downloaded.'); };
       body.querySelector('#d-file').onchange = e => runImport(e.target.files[0], body, sb, draw);
+      const mb = body.querySelector('#d-media');
+      if (mb) mb.onclick = () => checkMedia(sb, body.querySelector('#d-media-out'), mb);
       const out = body.querySelector('#d-out');
       if (out) out.onclick = async () => {
         if (store.pendingCount()) { body.querySelector('#d-msg').textContent = 'Some changes are still uploading. Connect to the internet and sync first, so nothing is lost.'; body.querySelector('#d-msg').className = 'msg err'; return; }
@@ -73,4 +76,30 @@ async function runImport(file, body, sb, draw) {
     msg().className = 'msg err';
     msg().textContent = "Imported on this device. Couldn't check the server yet; it will upload when you're online.";
   }
+}
+
+// Reports what is actually in the private media bucket, as seen by this signed-in device.
+async function checkMedia(sb, out, btn) {
+  btn.disabled = true; out.textContent = 'Checking...';
+  const want = { lclips: 121, lstills: 121, clips: 27, stills: 30 };
+  const lines = [];
+  try {
+    const top = await sb.storage.from('media').list('', { limit: 100 });
+    if (top.error) throw top.error;
+    const names = top.data.map(x => x.name);
+    lines.push('Top-level folders: ' + (names.length ? names.join(', ') : 'none (the bucket is empty)'));
+    for (const [f, n] of Object.entries(want)) {
+      const r = await sb.storage.from('media').list(f, { limit: 1000 });
+      const got = r.error ? 'error: ' + r.error.message : r.data.filter(x => x.id).length;
+      lines.push(`${f}: ${got} of ${n} files ${got === n ? '✓' : '✗'}`);
+    }
+    const s = await sb.storage.from('media').createSignedUrl('lclips/bench.mp4', 600);
+    if (s.error) lines.push('Test link for lclips/bench.mp4: ' + s.error.message);
+    else {
+      const res = await fetch(s.data.signedUrl, { headers: { Range: 'bytes=0-1' } });
+      lines.push(`Test clip download: ${res.ok ? 'works ✓' : 'failed (' + res.status + ')'}, type ${res.headers.get('content-type') || 'unknown'}`);
+    }
+  } catch (e) { lines.push("Couldn't read the bucket: " + (e.message || e)); }
+  out.innerHTML = lines.map(l => '<div>' + l.replace(/[<>&]/g, '') + '</div>').join('');
+  btn.disabled = false;
 }
