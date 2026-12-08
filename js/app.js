@@ -1,0 +1,121 @@
+// App startup: sign-in gate, bottom tabs, hash routing, online/offline state.
+import { sb, configured, renderSignIn } from './auth.js';
+import { toast } from './ui/toast.js';
+import * as store from './store.js';
+import { openDataSheet } from './ui/datasheet.js';
+
+const $ = s => document.querySelector(s);
+
+const ICONS = {
+  today: '<path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/>',
+  lift: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
+  mob: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 10l8 1 8-1M12 11v4l-4 6M12 15l4 6"/>',
+};
+
+// Tabs for now. Food, Check-in and Groceries can be added here later.
+const TABS = [
+  { id: 'today', label: 'Today', render: placeholder('Today', "Today's day, the first lifts with target vs last, and tonight's mobility will show here.") },
+  { id: 'lift', label: 'Lift', render: placeholder('Lift', 'No sessions yet. Your history arrives with the import in step 2, and logging comes in step 3.') },
+  { id: 'mob', label: 'Mobility', render: placeholder('Mobility', "Tonight's routine, the pre-lift warm-up and the timer come after the Lift tab.") },
+];
+
+function placeholder(title, text) {
+  return view => {
+    view.innerHTML = `
+      <div class="card"><span class="label">Coming soon</span><h2 class="display">${title}</h2></div>
+      <div class="card empty"><p>${text}</p></div>`;
+  };
+}
+
+/* ---------- routing ---------- */
+const tabFromHash = () => {
+  const h = location.hash.slice(1);
+  return TABS.some(t => t.id === h) ? h : (localStorage.getItem('asc-tab') || 'today');
+};
+let current = null;
+
+function drawTabs() {
+  const el = $('#tabs');
+  el.style.setProperty('--tab-count', TABS.length);
+  el.innerHTML = TABS.map(t => `
+    <button type="button" data-tab="${t.id}" ${t.id === current ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[t.id]}</svg>
+      <span class="tab-label">${t.label}</span>
+    </button>`).join('');
+}
+
+export function go(id, { replace = true } = {}) {
+  if (!TABS.some(t => t.id === id)) id = 'today';
+  const changed = id !== current;
+  current = id;
+  localStorage.setItem('asc-tab', id);
+  if (location.hash !== '#' + id) history[replace ? 'replaceState' : 'pushState'](null, '', '#' + id);
+  drawTabs();
+  const view = $('#view');
+  view.className = 'view';
+  if (changed) view.setAttribute('data-enter', ''); else view.removeAttribute('data-enter');
+  TABS.find(t => t.id === id).render(view);
+  if (changed) window.scrollTo(0, 0);
+}
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (b) go(b.dataset.tab);
+});
+window.addEventListener('hashchange', () => go(tabFromHash()));
+
+/* ---------- sync pill + offline banner ---------- */
+const PILL = { ok: 'Synced', saving: 'Saving', offline: 'Offline', error: 'Sync problem', local: 'This device' };
+function drawSync() {
+  const st = store.syncStatus();
+  const state = st.state === 'ok' && st.pending ? 'saving' : st.state;  // 'local' = preview, not connected
+  $('#offline').hidden = state !== 'offline';
+  const s = $('#sync');
+  s.dataset.state = state;
+  s.querySelector('span').textContent = PILL[state] || 'Synced';
+  s.setAttribute('aria-label', `${PILL[state]}. Open your data and sync settings`);
+}
+store.onChange(e => {
+  drawSync();
+  if ((e.pulled || e.table) && current) TABS.find(t => t.id === current).render($('#view'));
+});
+window.addEventListener('online', drawSync);
+window.addEventListener('offline', drawSync);
+let session = null;
+$('#sync').addEventListener('click', () => openDataSheet({ sb: preview ? null : sb, email: session?.user?.email }));
+
+/* ---------- sign-in gate ---------- */
+function showApp() {
+  $('#signin').hidden = true;
+  $('#app').hidden = false;
+  drawSync();
+  go(tabFromHash());
+}
+function showSignIn() {
+  $('#app').hidden = true;
+  const s = $('#signin');
+  s.hidden = false;
+  renderSignIn(s);
+}
+
+// Local preview without signing in (only on this Mac, for layout checks): http://localhost:8000/?preview
+const preview = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('preview');
+
+async function boot() {
+  if (preview) return showApp();
+  if (!configured) return showSignIn();
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  if (session) { showApp(); store.start(sb, session.user.id); } else showSignIn();
+  sb.auth.onAuthStateChange((event, s) => {
+    session = s;
+    if (event === 'SIGNED_IN' && $('#app').hidden) { showApp(); store.start(sb, s.user.id); toast('Signed in.'); }
+    if (event === 'SIGNED_OUT') { store.stop(); showSignIn(); }
+  });
+}
+boot();
+
+/* ---------- service worker (offline + fast loads) ---------- */
+if ('serviceWorker' in navigator && !preview) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

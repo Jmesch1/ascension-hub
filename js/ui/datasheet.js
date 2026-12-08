@@ -1,0 +1,76 @@
+// "Your data" sheet, opened from the sync pill: sync status, import, export, sign out.
+import * as store from '../store.js';
+import { toRows, importRows, downloadExport } from '../backup.js';
+import { openSheet, closeSheet } from './sheet.js';
+import { toast } from './toast.js';
+
+const NAMES = { sessions: 'Workouts', targets: 'Lift targets', swaps: 'Swaps', mobility: 'Mobility nights', weights: 'Weigh-ins', app_state: 'Other saved items' };
+const ONE = { sessions: 'workout', targets: 'lift target', swaps: 'swap', mobility: 'mobility night', weights: 'weigh-in', app_state: 'other saved item' };
+const count = (t, n) => `${n} ${n === 1 ? ONE[t] : NAMES[t].toLowerCase()}`;
+const ago = iso => {
+  if (!iso) return 'never';
+  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
+  return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(iso).toLocaleString();
+};
+
+export function openDataSheet({ sb, email }) {
+  openSheet('Your data', body => {
+    const draw = () => {
+      const st = store.syncStatus(), c = store.localCounts();
+      const line = st.state === 'local' ? 'Saved on this device only (not connected to Supabase).'
+        : st.state === 'offline' ? "Offline. Changes are saved on this device and will sync later."
+        : st.state === 'error' ? st.message
+        : st.pending ? `Uploading ${st.pending} change${st.pending === 1 ? '' : 's'}...`
+        : st.lastSync ? `Everything is synced. Last checked ${ago(st.lastSync)}.` : 'Checking for changes...';
+      body.innerHTML = `
+        <div class="card" style="box-shadow:none;background:var(--raise)">
+          <span class="label">Sync</span>
+          <p class="small ${st.state === 'error' ? 'msg err' : ''}" role="status">${line}</p>
+          ${sb ? '<button class="btn" type="button" id="d-sync">Sync now</button>' : ''}
+        </div>
+        <div class="kv">${Object.entries(c).map(([t, n]) => `<div><span>${NAMES[t]}</span><b>${n}</b></div>`).join('')}</div>
+        <button class="btn" type="button" id="d-export">Export data (JSON)</button>
+        <label class="btn" for="d-file">Import a backup file</label>
+        <input id="d-file" type="file" accept="application/json,.json" class="sr-only">
+        <p class="msg" id="d-msg" role="status"></p>
+        ${email ? `<div class="between"><span class="small muted">Signed in as ${email.replace(/[<>&"]/g, '')}</span><button class="btn text" type="button" id="d-out">Sign out</button></div>` : ''}`;
+      const sync = body.querySelector('#d-sync');
+      if (sync) sync.onclick = async () => { sync.disabled = true; await store.syncNow(); draw(); };
+      body.querySelector('#d-export').onclick = () => { downloadExport(); toast('Backup downloaded.'); };
+      body.querySelector('#d-file').onchange = e => runImport(e.target.files[0], body, sb, draw);
+      const out = body.querySelector('#d-out');
+      if (out) out.onclick = async () => {
+        if (store.pendingCount()) { body.querySelector('#d-msg').textContent = 'Some changes are still uploading. Connect to the internet and sync first, so nothing is lost.'; body.querySelector('#d-msg').className = 'msg err'; return; }
+        closeSheet(); store.stop(); store.wipeLocal(); await sb.auth.signOut();
+      };
+    };
+    draw();
+  });
+}
+
+async function runImport(file, body, sb, draw) {
+  const msg = () => body.querySelector('#d-msg');
+  if (!file) return;
+  let parsed;
+  try { parsed = toRows(JSON.parse(await file.text())); }
+  catch (e) { msg().className = 'msg err'; msg().textContent = "Couldn't read that file. Choose the .json backup from the old hub or from Export."; return; }
+  const { rows, skipped } = parsed;
+  importRows(rows);
+  const summary = Object.entries(rows).filter(([, l]) => l.length).map(([t, l]) => count(t, l.length)).join(', ');
+  draw();
+  msg().className = 'msg';
+  msg().textContent = `Imported ${summary}.${skipped.length ? ` Skipped ${skipped.length} unreadable entries.` : ''}${sb ? ' Uploading and checking...' : ''}`;
+  if (!sb) return;
+  await store.syncNow();
+  try {
+    const server = await store.serverCounts();
+    const short = Object.entries(rows).filter(([t, l]) => server[t] < new Set(l.map(r => JSON.stringify(r.id ?? r.lift_id ?? r.slot_id ?? r.date ?? r.key))).size);
+    msg().className = short.length ? 'msg err' : 'msg';
+    msg().textContent = short.length
+      ? `Imported here, but the server is missing some ${short.map(([t]) => NAMES[t].toLowerCase()).join(', ')}. Tap Sync now; if it stays, tell Claude.`
+      : `Imported ${summary}. Checked: all of it is saved on the server.`;
+  } catch (e) {
+    msg().className = 'msg err';
+    msg().textContent = "Imported on this device. Couldn't check the server yet; it will upload when you're online.";
+  }
+}

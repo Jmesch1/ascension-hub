@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+*.log
+# never commit personal data exports
+*backup*.json
+ascension_data.json
