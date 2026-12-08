@@ -8,6 +8,8 @@ import { openSheet, closeSheet } from '../ui/sheet.js';
 import { startRest, stopRest } from '../ui/resttimer.js';
 import { lineChart } from '../ui/chart.js';
 import { hydrate } from '../media.js';
+import * as M from '../logic/mobility.js';
+import { startTimer } from '../ui/timer.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const r1 = n => Math.round(n * 10) / 10;
@@ -46,12 +48,12 @@ function currentDay(st) {
 /* ---------- render ---------- */
 export function renderLift(v) {
   root = v;
-  const tabs = [['log', 'Log'], ['lib', 'Exercises'], ['prog', 'Progress']];
+  const tabs = [['log', 'Log'], ['lib', 'Exercises'], ['fin', 'Finishers'], ['prog', 'Progress']];
   v.innerHTML = `<nav class="seg" aria-label="Lift views">${tabs.map(([id, l]) =>
     `<button type="button" data-lv="${id}" aria-pressed="${view === id}">${l}</button>`).join('')}</nav><div id="lv" class="view"></div>`;
   const lv = v.querySelector('#lv');
   if (loading()) { lv.innerHTML = skeleton(); return; }
-  if (view === 'lib') renderLib(lv); else if (view === 'prog') renderProg(lv); else renderLog(lv);
+  if (view === 'lib') renderLib(lv); else if (view === 'fin') renderFin(lv); else if (view === 'prog') renderProg(lv); else renderLog(lv);
   hydrate(lv); watchVideos(lv);
 }
 const loading = () => !store.all('sessions').length && store.syncStatus().state !== 'local' && !store.syncStatus().lastSync;
@@ -326,6 +328,16 @@ function exSheet(id) {
   });
 }
 
+/* ---------- finishers: timed circuits from your saved videos, run on the timer ---------- */
+function renderFin(v) {
+  v.innerHTML = `<p class="small muted">Bodyweight and core circuits. Add one to the end of a lift day, or do one on a rest day.</p>
+    ${M.FIN.map(f => { const r = M.finRoutine(f), tot = r.items.reduce((a, b) => a + b.min, 0);
+      return `<section class="card"><span class="label">${f.items.length} moves${f.rounds > 1 ? ' · ' + f.rounds + ' rounds' : ''} · ${M.fmtMin(tot)}</span>
+        <h2 class="h2">${esc(f.label)}</h2><p class="small muted">${esc(f.note)}</p>
+        <ol class="cues small">${f.items.map(([k, min]) => `<li>${esc(M.MOVES[k].name)} <span class="muted num">${M.fmtMin(min)}</span></li>`).join('')}</ol>
+        <button class="btn block" type="button" data-fin="${f.id}">Start ${esc(f.label)}</button></section>`; }).join('')}`;
+}
+
 /* ---------- progress ---------- */
 function renderProg(v) {
   const st = state();
@@ -361,6 +373,8 @@ document.addEventListener('click', e => {
   const t = e.target;
   const lv = t.closest('[data-lv]'); if (lv) { view = lv.dataset.lv; rerender(); return; }
   const ex = t.closest('[data-ex]'); if (ex) return exSheet(ex.dataset.ex);
+  const fin = t.closest('[data-fin]');
+  if (fin) { const f = M.FIN.find(x => x.id === fin.dataset.fin); return startTimer(M.expand(M.finRoutine(f)), () => toast(f.label + ' done.')); }
   const act = t.closest('[data-act]');
   if (act) {
     const a = act.dataset.act;

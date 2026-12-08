@@ -1,0 +1,34 @@
+/* Mobility tab and the full-screen timer. Uses tokens only. */
+
+/* routine chips: one row that scrolls sideways inside itself (the page never scrolls sideways) */
+.chips-row { display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4); scroll-padding: 0 var(--s-4); }
+.chips-row::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-pill); border: 1px solid var(--hair); background: var(--surface); color: var(--text);
+  font: 600 var(--fs-14)/1 var(--font-body); white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+.moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.move-head { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.move-head .h3 { font: 700 var(--fs-20)/var(--lh-snug) var(--font-display); }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-3); }
+.step { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.step .clip-video { aspect-ratio: 3 / 4; }
+
+/* full-screen timer */
+.timer { position: fixed; inset: 0; z-index: 60; background: var(--base); display: flex; flex-direction: column; overflow-y: auto; animation: fadein var(--dur-2) var(--ease); }
+.timer-media { position: relative; flex: none; height: 46dvh; min-height: 220px; background: #000; }
+.timer-clip, .timer-clip video, .timer-clip img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.timer-noclip { color: #fff; height: 100%; display: grid; place-items: center; text-align: center; padding: var(--s-6) var(--s-4) 0; }
+.timer-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--s-2);
+  padding: calc(var(--s-2) + var(--safe-top)) max(var(--s-3), var(--safe-right)) 0 max(var(--s-3), var(--safe-left)); }
+.timer-count { background: rgba(14, 18, 23, .75); color: #fff; padding: var(--s-2) var(--s-3); border-radius: var(--r-pill); }
+.timer-chip { min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: rgba(14, 18, 23, .75); color: #fff; font-size: var(--fs-14); }
+.timer-body { flex: 1; width: 100%; max-width: var(--content-max); margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-3);
+  padding: var(--s-4) max(var(--s-4), var(--safe-right)) calc(var(--s-4) + var(--safe-bottom)) max(var(--s-4), var(--safe-left)); }
+.timer-now { font: 700 var(--fs-28)/var(--lh-snug) var(--font-display); text-transform: uppercase; min-width: 0; }
+.timer-clock { font: 700 var(--fs-52)/var(--lh-tight) var(--font-display); flex: none; }
+.timer-bar { height: var(--s-2); background: var(--raise); border-radius: var(--r-pill); overflow: hidden; }
+.timer-bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: var(--r-pill); transition: width 250ms linear; }
+.timer-controls { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s-2); }
+.timer-controls .btn { min-height: 56px; }
+@media (prefers-reduced-motion: reduce) { .timer-bar i { transition: none; } }

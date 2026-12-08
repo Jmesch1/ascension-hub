@@ -4,6 +4,7 @@ import { toast } from './ui/toast.js';
 import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
 import { renderLift } from './tabs/lift.js';
+import { renderMob } from './tabs/mobility.js';
 
 const $ = s => document.querySelector(s);
 
@@ -17,7 +18,7 @@ const ICONS = {
 const TABS = [
   { id: 'today', label: 'Today', render: placeholder('Today', "Today's day, the first lifts with target vs last, and tonight's mobility will show here.") },
   { id: 'lift', label: 'Lift', render: renderLift },
-  { id: 'mob', label: 'Mobility', render: placeholder('Mobility', "Tonight's routine, the pre-lift warm-up and the timer come after the Lift tab.") },
+  { id: 'mob', label: 'Mobility', render: renderMob },
 ];
 
 function placeholder(title, text) {
@@ -127,4 +128,17 @@ boot();
 /* ---------- service worker (offline + fast loads) ---------- */
 if ('serviceWorker' in navigator && !preview) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // A new version took over: reload right away if the app just opened,
+  // otherwise wait until you leave and come back, so it never interrupts a set or the timer.
+  const openedAt = Date.now();
+  let updateReady = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;                       // first install, nothing to update
+    if (Date.now() - openedAt < 4000 && !typing()) location.reload();
+    else updateReady = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (updateReady && document.visibilityState === 'visible' && !document.querySelector('.timer:not([hidden])')) location.reload();
+  });
 }

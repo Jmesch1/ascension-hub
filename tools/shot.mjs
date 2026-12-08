@@ -42,7 +42,9 @@ if (process.env.UPLOAD) {
   await send('DOM.setFileInputFiles', { nodeId, files: [path] });
   await sleep(1500);
 }
-if (process.env.EVAL) { await evalJs(process.env.EVAL); await sleep(600); }
+// EVAL scripts can use $w(ms) to wait and $q(selector) to wait up to 3s for an element
+const HELP = `const $w = ms => new Promise(r => setTimeout(r, ms)); const $q = async s => { for (let i = 0; i < 30; i++) { const e = document.querySelector(s); if (e) return e; await $w(100); } throw new Error('not found: ' + s); };`;
+if (process.env.EVAL) { const r = await evalJs(`(async () => { ${HELP} return await (${process.env.EVAL})(); })()`); if (r.result && r.result.value !== undefined) console.log('EVAL ->', r.result.value); await sleep(600); }
 const metrics = await send('Runtime.evaluate', { expression: 'JSON.stringify({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, sh: document.documentElement.scrollHeight})', returnByValue: true });
 const m = JSON.parse(metrics.result.value);
 if (full) await send('Emulation.setDeviceMetricsOverride', { width: +w, height: m.sh, deviceScaleFactor: 2, mobile: +w < 600 });
