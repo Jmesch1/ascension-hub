@@ -1,0 +1,77 @@
+/* Lift tab. Uses tokens only. */
+
+/* segmented sub-navigation */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-1); padding: var(--s-1); background: var(--raise); border-radius: var(--r-md); }
+.seg button { min-height: var(--tap); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text-2); font: 600 var(--fs-14)/1 var(--font-body); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
+
+.card.note { background: var(--accent-soft); box-shadow: none; }
+.card.flat { box-shadow: none; background: var(--raise); }
+.tags { display: flex; flex-wrap: wrap; gap: var(--s-1); justify-content: flex-end; }
+
+/* lift card */
+.lift[data-done="true"] { box-shadow: inset 0 0 0 2px var(--ok), var(--shadow-1); }
+.lift-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
+.lift-head .h3 { font-size: var(--fs-20); }
+.tvl { display: grid; grid-template-columns: auto 1fr; gap: var(--s-4); align-items: end; padding: var(--s-3); background: var(--raise); border-radius: var(--r-md); }
+.big-target { font: 700 var(--fs-40)/var(--lh-tight) var(--font-display); }
+.tvl-last { font: 600 var(--fs-16)/var(--lh-snug) var(--font-body); padding-bottom: var(--s-1); overflow-wrap: anywhere; }
+
+/* set rows */
+.sets { display: flex; flex-direction: column; gap: var(--s-2); }
+.set { display: grid; grid-template-columns: 1fr 56px; gap: var(--s-2); align-items: center; }
+.set-val { min-height: var(--control); display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 0 var(--s-3);
+  border: 1px solid var(--hair); border-radius: var(--r-sm); background: var(--surface); text-align: left; }
+.set-nums { font: 700 var(--fs-20)/1 var(--font-body); }
+.set-nums small { font: 500 var(--fs-14)/1 var(--font-body); color: var(--muted); }
+.set.is-done .set-val { background: var(--ok-soft); border-color: transparent; }
+.tick { width: 56px; min-height: var(--control); border-radius: var(--r-sm); border: 2px solid var(--hair); background: var(--surface); color: var(--text-2);
+  display: grid; place-items: center; font: 700 var(--fs-20)/1 var(--font-display); }
+.tick[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
+.set-active { grid-template-columns: 1fr 56px; grid-template-rows: auto auto auto; padding: var(--s-3); border-radius: var(--r-md); background: var(--raise); }
+.set-active .set-title { grid-column: 1 / -1; }
+.set-active .stepper { grid-column: 1; }
+.tick-big { grid-column: 2; grid-row: 2 / span 2; align-self: stretch; height: auto; border-color: var(--accent); color: var(--accent); }
+.tick-big[aria-pressed="true"] { border-color: var(--ok); color: var(--on-ok); }
+
+.stepper { display: grid; grid-template-columns: 36px var(--tap) minmax(0, 1fr) var(--tap); gap: var(--s-2); align-items: center; }
+.stepper .btn { padding: 0; min-width: var(--tap); font-variant-numeric: tabular-nums; }
+.stepper .input { text-align: center; font-weight: 700; padding: 0 var(--s-1); }
+
+.lift-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-2); }
+.lift-actions .btn { padding: 0 var(--s-2); font-size: var(--fs-14); }
+
+/* form clips: space is reserved so nothing jumps when they load */
+.clip { display: flex; flex-direction: column; gap: var(--s-2); }
+.clip-video { width: 100%; max-width: 240px; max-height: 46dvh; aspect-ratio: 9 / 14; object-fit: cover; border-radius: var(--r-md); background: var(--raise); }
+.clip.wide .clip-video { max-width: 360px; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+.clip-missing-msg { display: none; }
+.clip.clip-missing .clip-missing-msg { display: block; }
+.cues { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--s-1); }
+
+/* pick lists in sheets, library list */
+.pick, .list { display: flex; flex-direction: column; }
+.pick-row, .list-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); width: 100%; min-height: 56px; padding: var(--s-3) 0;
+  border: 0; border-top: 1px solid var(--hair); background: none; text-align: left; color: var(--text); }
+.pick-row:first-child, .list-row:first-child { border-top: 0; }
+.pick-row[aria-pressed="true"] .h3 { color: var(--accent); }
+.list-row > span:first-child { display: flex; flex-direction: column; gap: var(--s-1); align-items: flex-start; }
+.list-row .tags { justify-content: flex-start; }
+.list-row > span:last-child { text-align: right; flex: none; max-width: 50%; }
+
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+
+/* rest timer bar, above the tab bar */
+.restbar { position: fixed; left: 0; right: 0; z-index: 15; bottom: calc(var(--tab-h) + var(--safe-bottom)); padding: 0 max(var(--s-2), var(--safe-right)) var(--s-2) max(var(--s-2), var(--safe-left)); animation: rise var(--dur-2) var(--ease); }
+.restbar-inner { max-width: var(--content-max); margin: 0 auto; display: grid; grid-template-columns: 1fr auto auto auto; gap: var(--s-2); align-items: center;
+  background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-md); box-shadow: var(--shadow-2); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); }
+.restbar-time { display: flex; align-items: baseline; gap: var(--s-2); }
+.restbar-clock { font: 700 var(--fs-28)/1 var(--font-display); }
+.restbar .btn { min-height: var(--tap); padding: 0 var(--s-3); font-size: var(--fs-14); }
+.restbar-done .restbar-inner { border-color: var(--ok); }
+.restbar-done .restbar-clock { color: var(--ok); }
+body.resting main { padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 72px + var(--s-6) + var(--s-6)); }
+body.resting .toast-host { bottom: calc(var(--tab-h) + var(--safe-bottom) + 72px + var(--s-2)); }
+/* stepper buttons sit on the gray active-set panel, so give them the white surface and a border */
+.stepper .btn { background: var(--surface); border: 1px solid var(--hair); font-weight: 700; }
+.stepper .input { background: var(--surface); }

@@ -3,6 +3,7 @@ import { sb, configured, renderSignIn } from './auth.js';
 import { toast } from './ui/toast.js';
 import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
+import { renderLift } from './tabs/lift.js';
 
 const $ = s => document.querySelector(s);
 
@@ -15,7 +16,7 @@ const ICONS = {
 // Tabs for now. Food, Check-in and Groceries can be added here later.
 const TABS = [
   { id: 'today', label: 'Today', render: placeholder('Today', "Today's day, the first lifts with target vs last, and tonight's mobility will show here.") },
-  { id: 'lift', label: 'Lift', render: placeholder('Lift', 'No sessions yet. Your history arrives with the import in step 2, and logging comes in step 3.') },
+  { id: 'lift', label: 'Lift', render: renderLift },
   { id: 'mob', label: 'Mobility', render: placeholder('Mobility', "Tonight's routine, the pre-lift warm-up and the timer come after the Lift tab.") },
 ];
 
@@ -75,10 +76,18 @@ function drawSync() {
   s.querySelector('span').textContent = PILL[state] || 'Synced';
   s.setAttribute('aria-label', `${PILL[state]}. Open your data and sync settings`);
 }
+// Redraw only when changes arrive from the other device, and never while you're typing.
+const typing = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('#view') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); };
+let pendingRedraw = false;
 store.onChange(e => {
   drawSync();
-  if ((e.pulled || e.table) && current) TABS.find(t => t.id === current).render($('#view'));
+  if (!e.pulled || !current) return;
+  if (typing()) { pendingRedraw = true; return; }
+  TABS.find(t => t.id === current).render($('#view'));
 });
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (pendingRedraw && !typing()) { pendingRedraw = false; TABS.find(t => t.id === current).render($('#view')); }
+}, 0));
 window.addEventListener('online', drawSync);
 window.addEventListener('offline', drawSync);
 let session = null;
