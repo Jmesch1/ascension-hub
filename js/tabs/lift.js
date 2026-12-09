@@ -195,12 +195,12 @@ function finish() {
   } });
 }
 
-function finishRest() {
+export function finishRest(after = rerender) {
   const st = state(), { ti, slot } = currentDay(st), now = new Date(), t = L.today();
   const id = `${t}_rest_${now.getTime()}`;
   store.put('sessions', { id, date: t, day: 'rest', day_label: 'Rest', slot, lifts: {}, completed_at: now.toISOString(), source: 'pwa', note: null });
-  pickDay = null; rerender();
-  toast('Rest day logged.', { undo: () => { store.remove('sessions', id); rerender(); } });
+  pickDay = null; after();
+  toast('Rest day logged.', { undo: () => { store.remove('sessions', id); after(); } });
 }
 
 function logRestYesterday() {

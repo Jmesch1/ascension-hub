@@ -4,6 +4,7 @@ import { toast } from './ui/toast.js';
 import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
 import { renderLift } from './tabs/lift.js';
+import { renderToday } from './tabs/today.js';
 import { renderMob, tonightKey } from './tabs/mobility.js';
 import { prefetch } from './media.js';
 import * as LL from './logic/lift.js';
@@ -13,14 +14,14 @@ import { clipOf, stillOf } from './data/library.js';
 const $ = s => document.querySelector(s);
 
 const ICONS = {
-  today: '<path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/>',
-  lift: '<path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/>',
+  today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  lift: '<path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/>',
   mob: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 10l8 1 8-1M12 11v4l-4 6M12 15l4 6"/>',
 };
 
 // Tabs for now. Food, Check-in and Groceries can be added here later.
 const TABS = [
-  { id: 'today', label: 'Today', render: placeholder('Today', "Today's day, the first lifts with target vs last, and tonight's mobility will show here.") },
+  { id: 'today', label: 'Today', render: renderToday },
   { id: 'lift', label: 'Lift', render: renderLift },
   { id: 'mob', label: 'Mobility', render: renderMob },
 ];

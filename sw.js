@@ -1,14 +1,14 @@
 // Service worker: makes the app open instantly and work offline.
 // App files: served from the cache right away, refreshed in the background (the next open gets the update).
 // Bump VERSION whenever the list of app files changes.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL = `shell-${VERSION}`;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/tokens.css', 'css/base.css', 'css/components.css', 'css/lift.css', 'css/mobility.css',
+  'css/tokens.css', 'css/base.css', 'css/components.css', 'css/lift.css', 'css/mobility.css', 'css/today.css',
   'js/app.js', 'js/auth.js', 'js/config.js', 'js/store.js', 'js/backup.js',
   'js/ui/toast.js', 'js/ui/sheet.js', 'js/ui/datasheet.js',
-  'js/tabs/lift.js', 'js/logic/lift.js', 'js/tabs/mobility.js', 'js/logic/mobility.js', 'js/ui/timer.js', 'js/media.js', 'js/ui/chart.js', 'js/ui/resttimer.js',
+  'js/tabs/lift.js', 'js/logic/lift.js', 'js/tabs/mobility.js', 'js/logic/mobility.js', 'js/ui/timer.js', 'js/tabs/today.js', 'js/media.js', 'js/ui/chart.js', 'js/ui/resttimer.js',
   'js/data/program.js', 'js/data/library.js', 'js/data/mobility.js',
   'vendor/supabase.js',
   'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/public-sans-var.woff2',

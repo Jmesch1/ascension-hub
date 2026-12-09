@@ -89,3 +89,5 @@ export const FIN=[
  {id:'fin-kb',label:'KB core flow',note:'chris.cxpa. One kettlebell, both sides each move.',rounds:1,items:[['kb-halo',1],['sl-kb-rdl',1.5],['kb-windmill',1.5],['tgu',2]]}
 ];
 export const PROGRAM = withThemed(PROGRAM0);
+export const PHASE={start:'2026-11-05',end:'2027-02-14',startLb:145,goalLo:152,goalHi:155,
+  milestones:[['2026-11-08','Baseline waist and photos'],['2026-12-06','First monthly photos, waist, review'],['2027-01-03','Second review, adjust pace'],['2027-02-14','End of Phase 1, compare to November']]};
