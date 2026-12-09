@@ -5,6 +5,7 @@ import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
 import { renderLift } from './tabs/lift.js';
 import { renderToday } from './tabs/today.js';
+import { bindFood, bindCheck, bindGroc } from './tabs/body.js';
 import { renderMob, tonightKey } from './tabs/mobility.js';
 import { prefetch } from './media.js';
 import * as LL from './logic/lift.js';
@@ -16,14 +17,20 @@ const $ = s => document.querySelector(s);
 const ICONS = {
   today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   lift: '<path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/>',
+  food: '<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M16 3c-1.7 1-3 3.2-3 6v3h3v9"/>',
+  check: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 13l3 3 5-6"/>',
+  groc: '<path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
   mob: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 10l8 1 8-1M12 11v4l-4 6M12 15l4 6"/>',
 };
 
-// Tabs for now. Food, Check-in and Groceries can be added here later.
+// Same six tabs as the old hub.
 const TABS = [
   { id: 'today', label: 'Today', render: renderToday },
   { id: 'lift', label: 'Lift', render: renderLift },
+  { id: 'food', label: 'Food', render: bindFood },
   { id: 'mob', label: 'Mobility', render: renderMob },
+  { id: 'check', label: 'Check-in', render: bindCheck },
+  { id: 'groc', label: 'Grocery', render: bindGroc },
 ];
 
 function placeholder(title, text) {

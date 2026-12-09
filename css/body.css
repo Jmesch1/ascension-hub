@@ -1,0 +1,32 @@
+/* Food, Check-in, Groceries. Tokens only. */
+.meters { display: flex; flex-direction: column; gap: var(--s-3); }
+.meter .top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); }
+.meter .v { font: 700 var(--fs-20)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.meter .v small { font: 400 var(--fs-14)/1 var(--font-body); color: var(--muted); margin-left: var(--s-1); }
+.track { height: var(--s-2); background: var(--raise); border-radius: var(--r-pill); overflow: hidden; margin-top: var(--s-1); }
+.track i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); }
+.track.hit i { background: var(--ok); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.stat { background: var(--raise); border-radius: var(--r-md); padding: var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.stat .v { font: 700 var(--fs-28)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.grid2 .wide { grid-column: 1 / -1; }
+textarea.input { min-height: 96px; padding: var(--s-3); font-size: var(--fs-16); font-weight: 400; resize: vertical; }
+.check { display: flex; align-items: center; gap: var(--s-3); min-height: var(--tap); }
+.check input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+details > summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; }
+.day-rows { list-style: none; margin: 0; padding: 0; }
+.day-row { width: 100%; text-align: left; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) 0; border: 0; border-top: 1px solid var(--hair); background: none; min-height: var(--tap); }
+.day-rows li:first-child .day-row { border-top: 0; }
+.day-row[aria-current="true"] b { color: var(--accent); }
+.ok-text { color: var(--ok); font-weight: 700; }
+.past-checkin { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3) 0; border-top: 1px solid var(--hair); }
+/* groceries */
+.gsec { display: flex; flex-direction: column; }
+.gitem { display: grid; grid-template-columns: 24px minmax(0, 1fr) var(--tap); align-items: center; gap: var(--s-3); min-height: var(--tap); border-top: 1px solid var(--hair); }
+.gitem input { width: 24px; height: 24px; accent-color: var(--accent); }
+.gitem.off span { color: var(--muted); }
+.gitem .x { min-width: var(--tap); min-height: var(--tap); border: 0; background: none; color: var(--muted); font-size: var(--fs-20); }
+.addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); }
+.addrow .seg { grid-column: 1 / -1; }
+.field > span.label { font-size: var(--fs-12); color: var(--muted); }

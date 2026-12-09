@@ -6,6 +6,7 @@ import { PHASE } from '../data/program.js';
 import { finishRest } from './lift.js';
 import { tonightKey, doneTonight, runRoutine, markDone, showRoutine } from './mobility.js';
 import { toast } from '../ui/toast.js';
+import { meters } from './body.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const r1 = n => Math.round(n * 10) / 10;
@@ -66,7 +67,9 @@ export function renderToday(v) {
       <h2 class="label" id="t-lifts">Lifts</h2>
       ${liftBody}
     </section>
+    ${new Date().getDay() === 0 ? `<div class="card note"><p class="small"><b>Sunday.</b> Weekly check-in is due. <button class="btn text inline" type="button" data-t="check">Open check-in</button></p></div>` : ''}
     ${mob}
+    ${foodCard(t)}
     ${weightCard(t)}`;
 }
 
@@ -78,6 +81,14 @@ function liftRow(l, st) {
       <div class="tl-main"><b>${esc(l.name)}</b>
         <span class="small muted num">Last${last ? ' ' + L.shortDate(last.date) + ': ' + esc(L.setsStr(last.sets)) : ': not logged yet'}</span></div>
       <div class="tl-side">${up ? `<span class="tag up">↑ ${r1(tg - lastTop)}</span>` : ''}<span><span class="tl-target num">${big}</span> <span class="small muted">${L.unitOf(l, tg)}</span></span></div></li>`;
+}
+
+function foodCard(t) {
+  const f = store.get('app_state', 'food:' + t)?.value;
+  return `<section class="card" aria-labelledby="t-food">
+      <div class="between"><h2 class="label" id="t-food">Food today</h2><button class="btn text inline" type="button" data-t="food">${f ? 'Edit' : 'Enter totals'}</button></div>
+      ${f ? meters(f) : '<p class="small muted">Log in Cronometer, then enter tonight\'s totals.</p>'}
+    </section>`;
 }
 
 function weightCard(t) {
@@ -125,6 +136,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
   const a = b.dataset.t;
   if (a === 'lift') location.hash = '#lift';
+  else if (a === 'food') location.hash = '#food';
+  else if (a === 'check') location.hash = '#check';
   else if (a === 'rest') finishRest(() => renderToday(root));
   else if (a === 'warm') { showRoutine('warm'); location.hash = '#mob'; }
   else if (a === 'mobstart') runRoutine(tonightKey(), () => renderToday(root));
