@@ -4,7 +4,11 @@ import { toast } from './ui/toast.js';
 import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
 import { renderLift } from './tabs/lift.js';
-import { renderMob } from './tabs/mobility.js';
+import { renderMob, tonightKey } from './tabs/mobility.js';
+import { prefetch } from './media.js';
+import * as LL from './logic/lift.js';
+import * as MM from './logic/mobility.js';
+import { clipOf, stillOf } from './data/library.js';
 
 const $ = s => document.querySelector(s);
 
@@ -111,12 +115,26 @@ function showSignIn() {
 // Local preview without signing in (only on this Mac, for layout checks): http://localhost:8000/?preview
 const preview = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('preview');
 
+// Once synced, quietly save today's Form clips and tonight's mobility clips so they open instantly.
+let warmed = '';
+function warmToday() {
+  const sessions = store.all('sessions'); if (!sessions.length) return;
+  const day = LL.todayInfo(sessions).day, k = LL.today() + day;
+  if (warmed === k) return; warmed = k;
+  const swaps = {}; for (const s of store.all('swaps')) swaps[s.slot_id] = s.swap_to;
+  const ids = day === 'rest' ? [] : LL.dayDef(day).lifts.map(b => LL.effLift(b, swaps).id);
+  const mob = MM.expand(MM.routineById(tonightKey()));
+  const go = () => prefetch([...ids.flatMap(id => [stillOf(id), clipOf(id)]), ...mob.steps.flatMap(s => [s.poster, s.clip])]);
+  'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500);
+}
+store.onChange(e => { if (e && e.pulled) warmToday(); });
+
 async function boot() {
   if (preview) return showApp();
   if (!configured) return showSignIn();
   const { data } = await sb.auth.getSession();
   session = data.session;
-  if (session) { showApp(); store.start(sb, session.user.id); } else showSignIn();
+  if (session) { showApp(); store.start(sb, session.user.id); warmToday(); } else showSignIn();
   sb.auth.onAuthStateChange((event, s) => {
     session = s;
     if (event === 'SIGNED_IN' && $('#app').hidden) { showApp(); store.start(sb, s.user.id); toast('Signed in.'); }

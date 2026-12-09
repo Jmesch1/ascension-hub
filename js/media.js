@@ -49,3 +49,12 @@ export async function hydrate(root) {
     if (!src && el.dataset.src) el.closest('.clip')?.classList.add('clip-missing');
   }));
 }
+
+// Ask the service worker to save these files in the background (skips ones already saved).
+export async function prefetch(paths) {
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  paths = [...new Set(paths.filter(Boolean))];
+  if (!sw || !sb || !paths.length) return;
+  const urls = (await Promise.all(paths.map(mediaUrl))).filter(Boolean);
+  sw.postMessage({ prefetch: urls });
+}

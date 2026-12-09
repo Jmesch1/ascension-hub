@@ -1,7 +1,7 @@
 // Service worker: makes the app open instantly and work offline.
 // App files: served from the cache right away, refreshed in the background (the next open gets the update).
 // Bump VERSION whenever the list of app files changes.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = `shell-${VERSION}`;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
@@ -29,28 +29,51 @@ self.addEventListener('activate', e => {
 const MEDIA = 'media-v1';
 // Clips and stills from the private bucket: cached by file path (the signed link's token changes),
 // and served in pieces when Safari asks for a byte range, which it always does for video.
+// One download per file even when iPhone asks for several pieces at once; recent files kept in memory.
+const inflight = new Map(), mem = new Map();
+const keyOf = url => 'https://media.local' + url.pathname.replace(/^.*\/object\/sign\/media\//, '/');
+async function load(key, href) {
+  if (mem.has(key)) return mem.get(key);
+  if (inflight.has(key)) return inflight.get(key);
+  const p = (async () => {
+    const cache = await caches.open(MEDIA);
+    let res = await cache.match(key);
+    if (!res) {
+      const net = await fetch(href, { mode: 'cors', credentials: 'omit' }); // whole file, no range
+      if (!net.ok) throw new Error('media ' + net.status);
+      res = net.clone();
+      cache.put(key, net).catch(() => {});   // save in the background, don't make playback wait for it
+    }
+    const item = { buf: await res.arrayBuffer(), type: res.headers.get('Content-Type') || 'video/mp4' };
+    mem.set(key, item);
+    if (mem.size > 24) mem.delete(mem.keys().next().value);
+    return item;
+  })().finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
 async function media(req, url) {
-  const key = 'https://media.local' + url.pathname.replace(/^.*\/object\/sign\/media\//, '/');
-  const cache = await caches.open(MEDIA);
-  let res = await cache.match(key);
-  if (!res) {
-    const net = await fetch(url.href, { mode: 'cors', credentials: 'omit' }); // whole file, no range
-    if (!net.ok) return net;
-    await cache.put(key, net.clone());
-    res = net;
-  }
+  const { buf, type } = await load(keyOf(url), url.href);
   const range = req.headers.get('range');
-  if (!range) return res;
-  const buf = await res.arrayBuffer();
+  if (!range) return new Response(buf, { headers: { 'Content-Type': type, 'Content-Length': String(buf.byteLength), 'Accept-Ranges': 'bytes' } });
   const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
   const start = m[1] ? +m[1] : 0, end = m[2] ? Math.min(+m[2], buf.byteLength - 1) : buf.byteLength - 1;
   return new Response(buf.slice(start, end + 1), { status: 206, headers: {
-    'Content-Type': res.headers.get('Content-Type') || 'video/mp4',
-    'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`,
+    'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`,
     'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+// Download upcoming clips in the background so they're saved before they're needed.
+async function prefetch(urls) {
+  const cache = await caches.open(MEDIA);
+  for (const href of urls) {
+    const key = keyOf(new URL(href));
+    if (await cache.match(key)) continue;
+    try { const r = await fetch(href, { mode: 'cors', credentials: 'omit' }); if (r.ok) await cache.put(key, r); } catch {}
+  }
 }
 
 self.addEventListener('message', e => {
+  if (e.data && e.data.prefetch) { e.waitUntil(prefetch(e.data.prefetch)); return; }
   if (e.data === 'media-cached-paths') caches.open(MEDIA).then(c => c.keys()).then(ks => e.source.postMessage({ cached: ks.map(k => new URL(k.url).pathname.slice(1)) }));
 });
 
