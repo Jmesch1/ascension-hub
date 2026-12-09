@@ -3,6 +3,9 @@ import * as store from '../store.js';
 import { toRows, importRows, downloadExport } from '../backup.js';
 import { openSheet, closeSheet } from './sheet.js';
 import { toast } from './toast.js';
+import { mediaUrl } from '../media.js';
+import { LIB, clipOf, stillOf } from '../data/library.js';
+import * as M from '../logic/mobility.js';
 
 const NAMES = { sessions: 'Workouts', targets: 'Lift targets', swaps: 'Swaps', mobility: 'Mobility nights', weights: 'Weigh-ins', app_state: 'Other saved items' };
 const ONE = { sessions: 'workout', targets: 'lift target', swaps: 'swap', mobility: 'mobility night', weights: 'weigh-in', app_state: 'other saved item' };
@@ -33,12 +36,15 @@ export function openDataSheet({ sb, email }) {
         <label class="btn" for="d-file">Import a backup file</label>
         <input id="d-file" type="file" accept="application/json,.json" class="sr-only">
         <p class="msg" id="d-msg" role="status"></p>
+        ${sb ? '<div class="stack"><span class="label">Clips on this phone</span><p class="small" id="d-save-out" role="status">Checking…</p><button class="btn block" type="button" id="d-save">Save all clips</button></div>' : ''}
         ${sb ? '<button class="btn quiet" type="button" id="d-media">Check videos</button><div class="small" id="d-media-out" role="status"></div>' : ''}
         ${email ? `<div class="between"><span class="small muted">Signed in as ${email.replace(/[<>&"]/g, '')}</span><button class="btn text" type="button" id="d-out">Sign out</button></div>` : ''}`;
       const sync = body.querySelector('#d-sync');
       if (sync) sync.onclick = async () => { sync.disabled = true; await store.syncNow(); draw(); };
       body.querySelector('#d-export').onclick = () => { downloadExport(); toast('Backup downloaded.'); };
       body.querySelector('#d-file').onchange = e => runImport(e.target.files[0], body, sb, draw);
+      const sv = body.querySelector('#d-save');
+      if (sv) wireSaveAll(sv, body.querySelector('#d-save-out'));
       const mb = body.querySelector('#d-media');
       if (mb) mb.onclick = () => checkMedia(sb, body.querySelector('#d-media-out'), mb);
       const out = body.querySelector('#d-out');
@@ -102,4 +108,61 @@ async function checkMedia(sb, out, btn) {
   } catch (e) { lines.push("Couldn't read the bucket: " + (e.message || e)); }
   out.innerHTML = lines.map(l => '<div>' + l.replace(/[<>&]/g, '') + '</div>').join('');
   btn.disabled = false;
+}
+
+// Every clip and still the app can show: lift form clips, mobility moves, hip series steps.
+function allMedia() {
+  const P = new Set();
+  for (const id of Object.keys(LIB)) { P.add(clipOf(id)); P.add(stillOf(id)); }
+  for (const m of Object.values(M.MOVES)) {
+    if (m.clip) P.add(m.clip);
+    (m.imgs || []).forEach(k => P.add(M.poster(k)));
+    (m.steps || []).forEach(st => { P.add('clips/' + st[0] + '.mp4'); P.add(M.poster(st[0])); });
+  }
+  P.delete(null); P.delete(undefined);
+  return [...P];
+}
+function cachedPaths() {
+  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!sw) return Promise.resolve([]);
+  return new Promise(res => {
+    const on = e => { if (e.data && e.data.cached) { navigator.serviceWorker.removeEventListener('message', on); res(e.data.cached); } };
+    navigator.serviceWorker.addEventListener('message', on);
+    sw.postMessage('media-cached-paths');
+    setTimeout(() => res([]), 3000);
+  });
+}
+
+// Download runs on even if the panel is closed; reopening shows its progress.
+let job = null;
+async function wireSaveAll(btn, out) {
+  const all = allMedia();
+  const show = () => {
+    if (!out.isConnected) return;
+    if (job) { out.textContent = `Saving… ${job.done} of ${job.total}. You can close this; it keeps going.`; btn.disabled = true; btn.textContent = 'Saving…'; return; }
+    btn.disabled = false; btn.textContent = 'Save all clips';
+  };
+  if (job) { job.show = show; return show(); }
+  const have = new Set(await cachedPaths());
+  const missing = all.filter(p => !have.has(p));
+  out.textContent = missing.length ? `${all.length - missing.length} of ${all.length} saved. Saving the rest takes about 37 MB; best on Wi-Fi.` : `All ${all.length} saved. Clips open instantly, even offline.`;
+  if (!missing.length) { btn.hidden = true; return; }
+  btn.onclick = async () => {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) { out.textContent = 'Reopen the app once, then try again.'; return; }
+    job = { done: 0, total: missing.length, failed: 0, show };
+    job.show();
+    const queue = [...missing];
+    const worker = async () => {
+      while (queue.length) {
+        const p = queue.shift();
+        try { const u = await mediaUrl(p); if (!u) throw 0; const r = await fetch(u); if (!r.ok) throw 0; await r.blob(); }
+        catch { job.failed++; }
+        job.done++; job.show();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    const failed = job.failed; job = null;
+    if (failed) { toast(`Saved clips, but ${failed} didn't download. Try again on better signal.`); if (out.isConnected) { out.textContent = `${failed} didn't download. Tap to retry.`; show(); } }
+    else { toast('All clips saved. They open instantly now, even offline.'); if (out.isConnected) { out.textContent = `All ${all.length} saved. Clips open instantly, even offline.`; btn.hidden = true; } }
+  };
 }
