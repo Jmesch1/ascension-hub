@@ -46,6 +46,8 @@
 .clip-video { width: 100%; max-width: 240px; max-height: 46dvh; aspect-ratio: 9 / 14; object-fit: cover; border-radius: var(--r-md); background: var(--raise); }
 .clip.wide .clip-video { max-width: 360px; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
 .clip-missing-msg { display: none; }
+.credit a { color: inherit; text-decoration: underline; }
+.clip.clip-missing .clip-video { display: none; }
 .clip.clip-missing .clip-missing-msg { display: block; }
 .cues { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--s-1); }
 

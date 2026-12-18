@@ -7,7 +7,7 @@ import { toast } from '../ui/toast.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
 import { startRest, stopRest } from '../ui/resttimer.js';
 import { lineChart } from '../ui/chart.js';
-import { hydrate } from '../media.js';
+import { hydrate, creditLine } from '../media.js';
 import * as M from '../logic/mobility.js';
 import { startTimer } from '../ui/timer.js';
 
@@ -302,9 +302,9 @@ function exSheet(id) {
   const st = state(), h = L.historyOf(id, st.sessions), Lb = LIB[id];
   const pts = h.slice().reverse().map(x => ({ x: x.date, y: L.topW(x.sets) })).filter(p => p.y > 0);
   openSheet(nameOf(id), body => {
-    body.innerHTML = `${Lb ? `<div class="clip ${WIDE.has(id) ? 'wide' : ''}"><video class="clip-video" data-src="${clipOf(id)}" data-poster="${stillOf(id)}" muted loop playsinline autoplay aria-label="Form clip. Tap for sound"></video>
+    body.innerHTML = `${Lb ? `<div class="clip ${WIDE.has(id) ? 'wide' : ''}"><video class="clip-video" data-src="${clipOf(id)}" data-poster="${stillOf(id)}" muted loop playsinline aria-label="Form clip. Tap for sound"></video>
         <p class="clip-missing-msg small muted">The clip isn't available right now. It loads when you're signed in and online.</p>
-        <ul class="cues small">${Lb.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul><span class="small muted">From: ${esc(Lb.src)}</span></div>` : ''}
+        <ul class="cues small">${Lb.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>${creditLine(id, Lb.src)}</div>` : ''}
       <div class="card flat"><span class="label">Next target</span>
         <div class="stepper"><span class="label">lb</span>
           <button class="btn quiet" type="button" data-tstep="-5" aria-label="5 less">−5</button>
@@ -414,7 +414,7 @@ document.addEventListener('click', e => {
     const open = box.hidden;
     box.hidden = !open; open ? openClips.add(id) : openClips.delete(id);
     clip.textContent = open ? 'Hide form' : 'Form'; clip.setAttribute('aria-expanded', open);
-    if (open) { vid.dataset.src = clipOf(id); vid.dataset.poster = stillOf(id); vid.removeAttribute('data-ready'); hydrate(box).then(() => { watchVideos(box); vid.play().catch(() => {}); }); }
+    if (open) { vid.dataset.src = clipOf(id); vid.dataset.poster = stillOf(id); vid.removeAttribute('data-ready'); vid.closest('.clip')?.classList.remove('clip-missing'); hydrate(box).then(() => watchVideos(box)); }
     else vid.pause();
     return;
   }

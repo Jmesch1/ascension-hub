@@ -5,6 +5,7 @@ import { openSheet, closeSheet } from './sheet.js';
 import { toast } from './toast.js';
 import { mediaUrl } from '../media.js';
 import { LIB, clipOf, stillOf } from '../data/library.js';
+import { CLIPS } from '../data/clips.js';
 import * as M from '../logic/mobility.js';
 
 const NAMES = { sessions: 'Workouts', targets: 'Lift targets', swaps: 'Swaps', mobility: 'Mobility nights', weights: 'Weigh-ins', app_state: 'Other saved items' };
@@ -98,6 +99,11 @@ async function checkMedia(sb, out, btn) {
       const r = await sb.storage.from('media').list(f, { limit: 1000 });
       const got = r.error ? 'error: ' + r.error.message : r.data.filter(x => x.id).length;
       lines.push(`${f}: ${got} of ${n} files ${got === n ? '✓' : '✗'}`);
+      if (f === 'lclips' && !r.error) {
+        const have = new Set(r.data.filter(x => x.id).map(x => x.name));
+        const gone = Object.keys(CLIPS).filter(id => !have.has(id + '.mp4'));
+        lines.push(gone.length ? `Credited clips missing from lclips (${gone.length}): ${gone.join(', ')} ✗` : `All ${Object.keys(CLIPS).length} credited clips are in lclips ✓`);
+      }
     }
     const s = await sb.storage.from('media').createSignedUrl('lclips/bench.mp4', 600);
     if (s.error) lines.push('Test link for lclips/bench.mp4: ' + s.error.message);
@@ -145,7 +151,7 @@ async function wireSaveAll(btn, out) {
   if (job) { job.show = show; return show(); }
   const have = new Set(await cachedPaths());
   const missing = all.filter(p => !have.has(p));
-  out.textContent = missing.length ? `${all.length - missing.length} of ${all.length} saved. Saving the rest takes about 37 MB; best on Wi-Fi.` : `All ${all.length} saved. Clips open instantly, even offline.`;
+  out.textContent = missing.length ? `${all.length - missing.length} of ${all.length} saved. Saving the rest can be several hundred MB of video; best on Wi-Fi.` : `All ${all.length} saved. Clips open instantly, even offline.`;
   if (!missing.length) { btn.hidden = true; return; }
   btn.onclick = async () => {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) { out.textContent = 'Reopen the app once, then try again.'; return; }

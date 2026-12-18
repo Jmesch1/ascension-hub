@@ -1,0 +1,443 @@
+[
+ {
+  "id": "ab-wheel",
+  "file": "lclips/ab-wheel.mp4",
+  "duration": 39,
+  "reel": "https://www.instagram.com/reel/DMn0daVPvBo/",
+  "creator": "@certifiedfsc"
+ },
+ {
+  "id": "assisted-pullup",
+  "file": "lclips/assisted-pullup.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DXuRmktEVZi/",
+  "creator": "@mercyzenin"
+ },
+ {
+  "id": "assisted-pullup-2",
+  "file": "lclips/assisted-pullup-2.mp4",
+  "duration": 50.4,
+  "reel": "https://www.instagram.com/reel/Daf3Ti8okXB/",
+  "creator": "@ziad.gmansour"
+ },
+ {
+  "id": "back-ext",
+  "file": "lclips/back-ext.mp4",
+  "duration": 26.9,
+  "reel": "https://www.instagram.com/reel/DEAeWGrT_ph/",
+  "creator": "@ahmed.mokk"
+ },
+ {
+  "id": "bb-curl",
+  "file": "lclips/bb-curl.mp4",
+  "duration": 52.3,
+  "reel": "https://www.instagram.com/reel/DfvqEtmtV0Z/",
+  "creator": "@millennial_husband_fitness"
+ },
+ {
+  "id": "bb-row",
+  "file": "lclips/bb-row.mp4",
+  "duration": 21.2,
+  "reel": "https://www.instagram.com/reel/DVNCeo6CgQw/",
+  "creator": "@deltabolic"
+ },
+ {
+  "id": "bench",
+  "file": "lclips/bench.mp4",
+  "duration": 31.7,
+  "reel": "https://www.instagram.com/reel/DIzStNiPLaE/",
+  "creator": "@joeygastonqb1"
+ },
+ {
+  "id": "bss",
+  "file": "lclips/bss.mp4",
+  "duration": 55.2,
+  "reel": "https://www.instagram.com/reel/DWqbHDcDJ7f/",
+  "creator": "@coreycoachmcb"
+ },
+ {
+  "id": "cable-curl",
+  "file": "lclips/cable-curl.mp4",
+  "duration": 13,
+  "reel": "https://www.instagram.com/reel/DMArRvBKMZw/",
+  "creator": "@maikwiedenbach"
+ },
+ {
+  "id": "cable-fly",
+  "file": "lclips/cable-fly.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/Df3i2-9OGwC/",
+  "creator": "@jono.jc.fit"
+ },
+ {
+  "id": "cable-laterals",
+  "file": "lclips/cable-laterals.mp4",
+  "duration": 18.6,
+  "reel": "https://www.instagram.com/reel/Df9-wryB5I6/",
+  "creator": "@malik_juro"
+ },
+ {
+  "id": "cable-oh-ext",
+  "file": "lclips/cable-oh-ext.mp4",
+  "duration": 48.4,
+  "reel": "https://www.instagram.com/reel/DgLEtIGKAgZ/",
+  "creator": "@coachcolebalazsi"
+ },
+ {
+  "id": "cable-pullover",
+  "file": "lclips/cable-pullover.mp4",
+  "duration": 19.1,
+  "reel": "https://www.instagram.com/reel/Ddwh546IPiS/",
+  "creator": "@lesi.fit"
+ },
+ {
+  "id": "calf-raise",
+  "file": "lclips/calf-raise.mp4",
+  "duration": 51.6,
+  "reel": "https://www.instagram.com/reel/DRsvrlTEYXH/",
+  "creator": "@sethgolie"
+ },
+ {
+  "id": "captain-chair",
+  "file": "lclips/captain-chair.mp4",
+  "duration": 37.9,
+  "reel": "https://www.instagram.com/reel/DflHkDYR0t1/",
+  "creator": "@misscarriejune"
+ },
+ {
+  "id": "cg-pulldown",
+  "file": "lclips/cg-pulldown.mp4",
+  "duration": 42.6,
+  "reel": "https://www.instagram.com/reel/DG6zIiTymfy/",
+  "creator": "@katriona.fit"
+ },
+ {
+  "id": "cg-smith",
+  "file": "lclips/cg-smith.mp4",
+  "duration": 54.5,
+  "reel": "https://www.instagram.com/reel/DM7rJIFRwNh/",
+  "creator": "@jimstoppani"
+ },
+ {
+  "id": "close-grip",
+  "file": "lclips/close-grip.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DaLO0EeI5C9/",
+  "creator": "@ziad.gmansour"
+ },
+ {
+  "id": "cs-row",
+  "file": "lclips/cs-row.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/Da18cSUuYCU/",
+  "creator": "@jacoboestreichercoaching"
+ },
+ {
+  "id": "db-bench",
+  "file": "lclips/db-bench.mp4",
+  "duration": 19.4,
+  "reel": "https://www.instagram.com/reel/DaCM3VoNq6x/",
+  "creator": "@athleanx"
+ },
+ {
+  "id": "db-curl",
+  "file": "lclips/db-curl.mp4",
+  "duration": 27.7,
+  "reel": "https://www.instagram.com/reel/DP9B4NkjZUr/",
+  "creator": "@muscleandfitness"
+ },
+ {
+  "id": "db-fly",
+  "file": "lclips/db-fly.mp4",
+  "duration": 59.8,
+  "reel": "https://www.instagram.com/reel/DD6_Pkax6Dp/",
+  "creator": "@jimstoppani"
+ },
+ {
+  "id": "db-rdl",
+  "file": "lclips/db-rdl.mp4",
+  "duration": 23.7,
+  "reel": "https://www.instagram.com/reel/DVbzMQlDuUL/",
+  "creator": "@lifetime.performance"
+ },
+ {
+  "id": "db-row",
+  "file": "lclips/db-row.mp4",
+  "duration": 18.3,
+  "reel": "https://www.instagram.com/reel/DXCQmuJvH7b/",
+  "creator": "@pathradecha"
+ },
+ {
+  "id": "db-skull",
+  "file": "lclips/db-skull.mp4",
+  "duration": 12.2,
+  "reel": "https://www.instagram.com/reel/DYR9_USMwWm/",
+  "creator": "@sohelfitnesszone404"
+ },
+ {
+  "id": "decline-crunch",
+  "file": "lclips/decline-crunch.mp4",
+  "duration": 58.9,
+  "reel": "https://www.instagram.com/reel/DQFX9tykocp/",
+  "creator": "@jackhallowsfitness"
+ },
+ {
+  "id": "dips",
+  "file": "lclips/dips.mp4",
+  "duration": 34.5,
+  "reel": "https://www.instagram.com/reel/DRtp04_gX6w/",
+  "creator": "@cassiuswrightt"
+ },
+ {
+  "id": "ez-curl",
+  "file": "lclips/ez-curl.mp4",
+  "duration": 9.8,
+  "reel": "https://www.instagram.com/reel/DNtGg1M1D4Z/",
+  "creator": "@maikwiedenbach"
+ },
+ {
+  "id": "goblet-squat",
+  "file": "lclips/goblet-squat.mp4",
+  "duration": 55.2,
+  "reel": "https://www.instagram.com/reel/DYuhKZbxZw5/",
+  "creator": "@ericrobertsfitness"
+ },
+ {
+  "id": "hack-squat",
+  "file": "lclips/hack-squat.mp4",
+  "duration": 35.8,
+  "reel": "https://www.instagram.com/reel/DdWVQBnMtRz/",
+  "creator": "@rebuild.healthperformance"
+ },
+ {
+  "id": "hip-thrust",
+  "file": "lclips/hip-thrust.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DdcSkDqS1eQ/",
+  "creator": "@mallory__combs"
+ },
+ {
+  "id": "incline-bb",
+  "file": "lclips/incline-bb.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DfbBCnPtlze/",
+  "creator": "@the_mountaindog1"
+ },
+ {
+  "id": "incline-db",
+  "file": "lclips/incline-db.mp4",
+  "duration": 27,
+  "reel": "https://www.instagram.com/reel/DcyBhcgxnbw/",
+  "creator": "@theformspecialist"
+ },
+ {
+  "id": "incline-db-curl",
+  "file": "lclips/incline-db-curl.mp4",
+  "duration": 17.7,
+  "reel": "https://www.instagram.com/reel/DWhwG5YvDUb/",
+  "creator": "@pathradecha"
+ },
+ {
+  "id": "laterals",
+  "file": "lclips/laterals.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DX7BWq9vPhv/",
+  "creator": "@jeremy_buendia"
+ },
+ {
+  "id": "leg-curl",
+  "file": "lclips/leg-curl.mp4",
+  "duration": 55.2,
+  "reel": "https://www.instagram.com/reel/DNMiP-9PMJ0/",
+  "creator": "@melodiehallfitness"
+ },
+ {
+  "id": "leg-ext",
+  "file": "lclips/leg-ext.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DUV_oBWkZvp/",
+  "creator": "@planetfitness"
+ },
+ {
+  "id": "leg-press",
+  "file": "lclips/leg-press.mp4",
+  "duration": 43,
+  "reel": "https://www.instagram.com/reel/DfnMEfko5ng/",
+  "creator": "@colossusfit"
+ },
+ {
+  "id": "leg-press-plate",
+  "file": "lclips/leg-press-plate.mp4",
+  "duration": 55.2,
+  "reel": "https://www.instagram.com/reel/Da5glYhOBWt/",
+  "creator": "@shelifts_fitness"
+ },
+ {
+  "id": "lying-leg-curl",
+  "file": "lclips/lying-leg-curl.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/Df2bsvCJ_Aq/",
+  "creator": "@planetfitness"
+ },
+ {
+  "id": "machine-curl",
+  "file": "lclips/machine-curl.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DbIH7Q5vaK5/",
+  "creator": "@jesswaterhousefitness"
+ },
+ {
+  "id": "machine-dip",
+  "file": "lclips/machine-dip.mp4",
+  "duration": 49.6,
+  "reel": "https://www.instagram.com/reel/DeXym8WEfet/",
+  "creator": "@patrickhongfit"
+ },
+ {
+  "id": "neck_train",
+  "file": "lclips/neck_train.mp4",
+  "duration": 8,
+  "reel": "https://www.instagram.com/reel/DfnDNyVyLRa/",
+  "creator": "@sculptorphiloctetes"
+ },
+ {
+  "id": "oh-tri-ext",
+  "file": "lclips/oh-tri-ext.mp4",
+  "duration": 24.6,
+  "reel": "https://www.instagram.com/reel/DaGBCb3IFdd/",
+  "creator": "@alexia_clark"
+ },
+ {
+  "id": "paused-bench",
+  "file": "lclips/paused-bench.mp4",
+  "duration": 38.7,
+  "reel": "https://www.instagram.com/reel/DFLu8BPxzoz/",
+  "creator": "@paulozzyfitness"
+ },
+ {
+  "id": "pec-deck",
+  "file": "lclips/pec-deck.mp4",
+  "duration": 55.2,
+  "reel": "https://www.instagram.com/reel/DKo-ESxOYKv/",
+  "creator": "@pathradecha"
+ },
+ {
+  "id": "pullover",
+  "file": "lclips/pullover.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DLC2lJYMOup/",
+  "creator": "@defrancosgym"
+ },
+ {
+  "id": "pushdown",
+  "file": "lclips/pushdown.mp4",
+  "duration": 24.6,
+  "reel": "https://www.instagram.com/reel/DXPK4BWjjug/",
+  "creator": "@mikesbodysculpting"
+ },
+ {
+  "id": "rdl",
+  "file": "lclips/rdl.mp4",
+  "duration": 50.3,
+  "reel": "https://www.instagram.com/reel/DTAvNI2jlpv/",
+  "creator": "@321gaux"
+ },
+ {
+  "id": "rear-delt-fly",
+  "file": "lclips/rear-delt-fly.mp4",
+  "duration": 15.4,
+  "reel": "https://www.instagram.com/reel/Db4LhhppKEC/",
+  "creator": "@arielyu.fit"
+ },
+ {
+  "id": "reverse-pec-deck",
+  "file": "lclips/reverse-pec-deck.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/De5KIkNPAkr/",
+  "creator": "@trstnn.lifts"
+ },
+ {
+  "id": "rope-hammer",
+  "file": "lclips/rope-hammer.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DHW8xYUx4iQ/",
+  "creator": "@jaycutler"
+ },
+ {
+  "id": "rope-pushdown",
+  "file": "lclips/rope-pushdown.mp4",
+  "duration": 44,
+  "reel": "https://www.instagram.com/reel/DdZetlopA1x/",
+  "creator": "@coachcolebalazsi"
+ },
+ {
+  "id": "seal-row",
+  "file": "lclips/seal-row.mp4",
+  "duration": 36.9,
+  "reel": "https://www.instagram.com/reel/DNGx8uTPHFv/",
+  "creator": "@coachleeboyce"
+ },
+ {
+  "id": "seated-calf",
+  "file": "lclips/seated-calf.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DcAk4_gtwQv/",
+  "creator": "@laurengerrypt"
+ },
+ {
+  "id": "seated-leg-curl",
+  "file": "lclips/seated-leg-curl.mp4",
+  "duration": 55.2,
+  "reel": "https://www.instagram.com/reel/DZcsW2aOvPw/",
+  "creator": "@laurengerrypt"
+ },
+ {
+  "id": "seated-row",
+  "file": "lclips/seated-row.mp4",
+  "duration": 37.2,
+  "reel": "https://www.instagram.com/reel/DWpxyvaM8kx/",
+  "creator": "@jww_tattooed_dentist"
+ },
+ {
+  "id": "skull-crusher",
+  "file": "lclips/skull-crusher.mp4",
+  "duration": 58.7,
+  "reel": "https://www.instagram.com/reel/DaOPfcziM1y/",
+  "creator": "@goodlifefitness"
+ },
+ {
+  "id": "smith-bench",
+  "file": "lclips/smith-bench.mp4",
+  "duration": 30.3,
+  "reel": "https://www.instagram.com/reel/DJegtAMi0Gg/",
+  "creator": "@drmikeclips"
+ },
+ {
+  "id": "squat",
+  "file": "lclips/squat.mp4",
+  "duration": 30.9,
+  "reel": "https://www.instagram.com/reel/DabGlikK0fq/",
+  "creator": "@deltabolic"
+ },
+ {
+  "id": "standing-db-press",
+  "file": "lclips/standing-db-press.mp4",
+  "duration": 55,
+  "reel": "https://www.instagram.com/reel/DVrzrNpCVai/",
+  "creator": "@kev.the.trainer"
+ },
+ {
+  "id": "walking-lunge",
+  "file": "lclips/walking-lunge.mp4",
+  "duration": 56.1,
+  "reel": "https://www.instagram.com/reel/Db0HuHpIAuH/",
+  "creator": "@12repsapp"
+ },
+ {
+  "id": "weighted-pushup",
+  "file": "lclips/weighted-pushup.mp4",
+  "duration": 10.5,
+  "reel": "https://www.instagram.com/reel/DVBURLnAcwb/",
+  "creator": "@marion.lifts"
+ }
+]

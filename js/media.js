@@ -2,9 +2,11 @@
 // We ask Supabase for signed links (valid 7 days), batch them, and remember them.
 // The service worker caches each file by its path, so it plays offline after the first time.
 import { sb } from './auth.js';
+import { CLIPS } from './data/clips.js';
 
 const TTL = 7 * 24 * 3600;
-const LS = 'asc-media-urls';
+const LS = 'asc-media-urls-2';   // renamed so phones fetch fresh links
+try { localStorage.removeItem('asc-media-urls'); } catch {}
 let cache = {};
 try { cache = JSON.parse(localStorage.getItem(LS)) || {}; } catch {}
 const fresh = e => e && e.exp > Date.now() + 3600e3;
@@ -39,15 +41,52 @@ async function flush() {
 }
 
 // Fill <video data-src="lclips/x.mp4" data-poster="lstills/x.jpg"> and <img data-src> inside root.
+// Lazy: a signed link is only requested and set once the element is within ~200px of the screen.
+let lazy = null;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const onScreen = el => { const r = el.getBoundingClientRect(), h = innerHeight; return r.height > 0 && Math.min(r.bottom, h) - Math.max(r.top, 0) >= r.height * .4 && r.right > 0 && r.left < innerWidth; };
+async function load(el) {
+  el.closest('.clip')?.classList.remove('clip-missing');
+  const [src, poster] = await Promise.all([el.dataset.src && mediaUrl(el.dataset.src), el.dataset.poster && mediaUrl(el.dataset.poster)]);
+  if (!el.isConnected) return;
+  if (poster && el.poster !== poster) el.poster = poster;
+  if (el.tagName === 'VIDEO' && !el.dataset.wired) {
+    el.dataset.wired = '1';
+    // a clip that fails to load shows the "unavailable" note instead of a broken player
+    el.addEventListener('error', () => { if (el.getAttribute('src')) el.closest('.clip')?.classList.add('clip-missing'); });
+    // the screen watcher may have fired before the file existed, so start it once it is ready
+    el.addEventListener('loadedmetadata', () => { if (!calm() && onScreen(el)) el.play().catch(() => {}); });
+  }
+  if (src) {
+    if (el.getAttribute('src') !== src) {
+      if (el.tagName === 'VIDEO') el.preload = 'metadata';
+      el.src = src;
+    }
+    // iOS may ignore preload=metadata, so start playback here too
+    if (el.tagName === 'VIDEO' && !calm() && onScreen(el)) el.play().catch(() => {});
+  } else if (el.dataset.src) el.closest('.clip')?.classList.add('clip-missing');
+}
 export async function hydrate(root) {
   const els = [...root.querySelectorAll('[data-src]:not([data-ready]), [data-poster]:not([data-ready])')];
-  await Promise.all(els.map(async el => {
-    el.setAttribute('data-ready', '');
-    const [src, poster] = await Promise.all([el.dataset.src && mediaUrl(el.dataset.src), el.dataset.poster && mediaUrl(el.dataset.poster)]);
-    if (poster) el.poster = poster;
-    if (src) { if (el.tagName === 'VIDEO') el.preload = 'metadata'; el.src = src; }
-    if (!src && el.dataset.src) el.closest('.clip')?.classList.add('clip-missing');
-  }));
+  if (!els.length) return;
+  if (!('IntersectionObserver' in window)) { els.forEach(el => { el.setAttribute('data-ready', ''); load(el); }); return; }
+  lazy = lazy || new IntersectionObserver(es => es.forEach(e => {
+    if (!e.target.isConnected) { lazy.unobserve(e.target); return; }
+    if (!e.isIntersecting) return;
+    lazy.unobserve(e.target);
+    load(e.target);
+  }), { rootMargin: '200px' });
+  els.forEach(el => { el.setAttribute('data-ready', ''); lazy.observe(el); });
+}
+
+// "@creator · 55s · Original reel ↗" when we have credit info for this id, else the old "From: src" line.
+const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export function creditLine(id, src) {
+  const c = CLIPS[id];
+  if (!c) return src ? `<span class="small muted">From: ${escH(src)}</span>` : '';
+  const secs = c.duration ? ` · ${Math.round(c.duration)}s` : '';
+  const link = /^https:\/\//.test(c.reel || '') ? ` · <a href="${escH(c.reel)}" target="_blank" rel="noopener">Original reel ↗</a>` : '';
+  return `<span class="small muted credit">${escH(c.creator)}${secs}${link}</span>`;
 }
 
 // Ask the service worker to save these files in the background (skips ones already saved).

@@ -4,3 +4,9 @@ node_modules/
 # never commit personal data exports
 *backup*.json
 ascension_data.json
+
+# local staging copy of bucket clips, never committed (clips live in the private Supabase bucket)
+media/
+
+# Supabase service key for tools/upload-clips.mjs — never commit
+.env.local

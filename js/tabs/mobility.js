@@ -4,7 +4,7 @@ import * as L from '../logic/lift.js';
 import * as M from '../logic/mobility.js';
 import { startTimer } from '../ui/timer.js';
 import { toast } from '../ui/toast.js';
-import { hydrate } from '../media.js';
+import { hydrate, creditLine } from '../media.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let pick = null, root = null;
@@ -59,7 +59,7 @@ function moveCard(key, min) {
       <div class="steps">${m.steps.map((s, i) => `<div class="step">${vid('clips/' + s[0] + '.mp4', M.poster(s[0]), false)}<span class="label">${String(i + 1).padStart(2, '0')}</span><b class="small">${esc(s[1])}</b><span class="small muted">${esc(s[2])}</span></div>`).join('')}</div>
       <span class="small muted">From: ${esc(m.src)}</span></li>`;
   return `<li class="card move">${head}${m.clip ? vid(m.clip, M.poster((m.imgs || [])[0]), m.wide) : ''}
-      <ol class="cues small">${m.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol><span class="small muted">From: ${esc(m.src)}</span></li>`;
+      <ol class="cues small">${m.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>${creditLine(key, m.src)}</li>`;
 }
 const vid = (src, poster, wide) => `<div class="clip ${wide ? 'wide' : ''}"><video class="clip-video" data-src="${src}" ${poster ? `data-poster="${poster}"` : ''} muted loop playsinline preload="none" aria-label="Demo clip. Tap for sound"></video>
   <p class="clip-missing-msg small muted">Clip unavailable right now.</p></div>`;
