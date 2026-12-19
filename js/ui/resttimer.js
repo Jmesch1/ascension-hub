@@ -25,6 +25,8 @@ function bar() {
     draw();
   });
   document.body.append(el);
+  el.getBoundingClientRect();
+  requestAnimationFrame(() => el && el.classList.add('is-in'));
   return el;
 }
 

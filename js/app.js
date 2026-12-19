@@ -1,6 +1,6 @@
 // App startup: sign-in gate, bottom tabs, hash routing, online/offline state.
 import { sb, configured, renderSignIn } from './auth.js';
-import { toast } from './ui/toast.js';
+import { toast, dismissToast } from './ui/toast.js';
 import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
 import { renderLift } from './tabs/lift.js';
@@ -11,17 +11,14 @@ import { prefetch } from './media.js';
 import * as LL from './logic/lift.js';
 import * as MM from './logic/mobility.js';
 import { clipOf, stillOf } from './data/library.js';
+import { icon } from './ui/icons.js';
+import { transition } from './ui/vt.js';
+import { isLoading } from './ui/skeleton.js';
 
 const $ = s => document.querySelector(s);
 
-const ICONS = {
-  today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  lift: '<path d="M3 10v4M21 10v4M6 7v10M18 7v10M6 12h12"/>',
-  food: '<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M16 3c-1.7 1-3 3.2-3 6v3h3v9"/>',
-  check: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 13l3 3 5-6"/>',
-  groc: '<path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
-  mob: '<circle cx="12" cy="4.5" r="1.8"/><path d="M4 10l8 1 8-1M12 11v4l-4 6M12 15l4 6"/>',
-};
+// Lucide icon per tab (paths live in ui/icons.js).
+const ICONS = { today: 'sun', lift: 'dumbbell', food: 'utensils', mob: 'person-standing', check: 'calendar-check', groc: 'shopping-cart' };
 
 // Same six tabs as the old hub.
 const TABS = [
@@ -53,30 +50,43 @@ function drawTabs() {
   el.style.setProperty('--tab-count', TABS.length);
   el.innerHTML = TABS.map(t => `
     <button type="button" data-tab="${t.id}" ${t.id === current ? 'aria-current="page"' : ''}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[t.id]}</svg>
+      ${icon(ICONS[t.id])}
       <span class="tab-label">${t.label}</span>
     </button>`).join('');
 }
 
 export function go(id, { replace = true } = {}) {
   if (!TABS.some(t => t.id === id)) id = 'today';
-  const changed = id !== current;
+  const changed = id !== current, first = current === null;
+  if (changed) dismissToast();
   current = id;
   localStorage.setItem('asc-tab', id);
   if (location.hash !== '#' + id) history[replace ? 'replaceState' : 'pushState'](null, '', '#' + id);
-  drawTabs();
-  const view = $('#view');
-  view.className = 'view';
-  if (changed) view.setAttribute('data-enter', ''); else view.removeAttribute('data-enter');
-  TABS.find(t => t.id === id).render(view);
-  if (changed) window.scrollTo(0, 0);
+  const draw = () => {
+    drawTabs();
+    drawGreeting();
+    const view = $('#view');
+    view.className = 'view';
+    TABS.find(t => t.id === id).render(view);
+    if (changed) window.scrollTo(0, 0);
+  };
+  changed && !first ? transition(draw) : draw();   // tab changes crossfade (View Transitions); a redraw of the same tab does not
 }
 
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
   if (b) go(b.dataset.tab);
 });
+window.addEventListener('asc-loading-timeout', () => { if (current && document.querySelector('#view [aria-busy="true"]')) TABS.find(t => t.id === current).render($('#view')); });
 window.addEventListener('hashchange', () => go(tabFromHash()));
+
+/* ---------- header: greeting + today's date (same on every tab) ---------- */
+function drawGreeting() {
+  const now = new Date(), h = now.getHours();
+  $('#greet').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('#gdate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') drawGreeting(); });
 
 /* ---------- sync pill + offline banner ---------- */
 const PILL = { ok: 'Synced', saving: 'Saving', offline: 'Offline', error: 'Sync problem', local: 'This device' };
@@ -94,7 +104,9 @@ const typing = () => { const a = document.activeElement; return !!(a && a.closes
 let pendingRedraw = false;
 store.onChange(e => {
   drawSync();
-  if (!e.pulled || !current) return;
+  // redraw when the other device's changes arrive, or when the first sync finished and a skeleton is still showing
+  const skeletonDone = !!document.querySelector('#view [aria-busy="true"]') && !isLoading();
+  if (!(e.pulled || skeletonDone) || !current) return;
   if (typing()) { pendingRedraw = true; return; }
   TABS.find(t => t.id === current).render($('#view'));
 });
@@ -109,6 +121,7 @@ $('#sync').addEventListener('click', () => openDataSheet({ sb: preview ? null : 
 /* ---------- sign-in gate ---------- */
 function showApp() {
   $('#signin').hidden = true;
+  drawGreeting();
   $('#app').hidden = false;
   drawSync();
   go(tabFromHash());

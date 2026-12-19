@@ -3,6 +3,7 @@
 // The service worker caches each file by its path, so it plays offline after the first time.
 import { sb } from './auth.js';
 import { CLIPS } from './data/clips.js';
+import { icon } from './ui/icons.js';
 
 const TTL = 7 * 24 * 3600;
 const LS = 'asc-media-urls-2';   // renamed so phones fetch fresh links
@@ -56,11 +57,21 @@ async function load(el) {
     el.addEventListener('error', () => { if (el.getAttribute('src')) el.closest('.clip')?.classList.add('clip-missing'); });
     // the screen watcher may have fired before the file existed, so start it once it is ready
     el.addEventListener('loadedmetadata', () => { if (!calm() && onScreen(el)) el.play().catch(() => {}); });
+    // fade the video in (over the blurred placeholder) once the poster or the first frame is there
+    el.addEventListener('loadeddata', () => el.classList.add('loaded'));
+  }
+  if (el.tagName === 'VIDEO' && poster && !el.classList.contains('loaded')) { const im = new Image(); im.onload = () => el.classList.add('loaded'); im.src = poster; }
+  if (el.tagName === 'IMG' && !el.dataset.wired) {
+    // thumbnails: stay hidden (icon placeholder shows) until the picture really loads
+    el.dataset.wired = '1';
+    el.addEventListener('load', () => el.classList.add('loaded'));
   }
   if (src) {
     if (el.getAttribute('src') !== src) {
       if (el.tagName === 'VIDEO') el.preload = 'metadata';
       el.src = src;
+      // already in the browser's memory cache: show it at once instead of fading in again on every re-render
+      if (el.tagName === 'IMG' && el.complete && el.naturalWidth) el.classList.add('loaded', 'instant');
     }
     // iOS may ignore preload=metadata, so start playback here too
     if (el.tagName === 'VIDEO' && !calm() && onScreen(el)) el.play().catch(() => {});
@@ -85,7 +96,7 @@ export function creditLine(id, src) {
   const c = CLIPS[id];
   if (!c) return src ? `<span class="small muted">From: ${escH(src)}</span>` : '';
   const secs = c.duration ? ` · ${Math.round(c.duration)}s` : '';
-  const link = /^https:\/\//.test(c.reel || '') ? ` · <a href="${escH(c.reel)}" target="_blank" rel="noopener">Original reel ↗</a>` : '';
+  const link = /^https:\/\//.test(c.reel || '') ? ` · <a href="${escH(c.reel)}" target="_blank" rel="noopener">Original reel${icon('external-link')}<span class="sr-only"> (opens in new tab)</span></a>` : '';
   return `<span class="small muted credit">${escH(c.creator)}${secs}${link}</span>`;
 }
 

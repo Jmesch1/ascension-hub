@@ -3,21 +3,28 @@ import * as store from '../store.js';
 import * as L from '../logic/lift.js';
 import { PROGRAM } from '../data/program.js';
 import { LIB, WIDE, clipOf, stillOf } from '../data/library.js';
-import { toast } from '../ui/toast.js';
+import { toast, dismissToast } from '../ui/toast.js';
 import { openSheet, closeSheet } from '../ui/sheet.js';
 import { startRest, stopRest } from '../ui/resttimer.js';
 import { lineChart } from '../ui/chart.js';
 import { hydrate, creditLine } from '../media.js';
 import * as M from '../logic/mobility.js';
 import { startTimer } from '../ui/timer.js';
+import { icon } from '../ui/icons.js';
+import { exRow, thumb } from '../ui/exrow.js';
+import { emptyState } from '../ui/empty.js';
+import { clipFrame, watchVideos } from '../ui/clip.js';
+import { isLoading, busy, ready } from '../ui/skeleton.js';
+import { transition } from '../ui/vt.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const r1 = n => Math.round(n * 10) / 10;
-const CHECK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const CHECK = icon('check');
 
-let view = 'log', pickDay = null, root = null;
+let view = 'log', pickDay = null, root = null, exQuery = '';
+// Other tabs (Today) open the Lift tab on the Log screen.
+export function showLogView() { view = 'log'; }
 const active = {};       // liftId -> index of the set being edited
-const openClips = new Set();
 
 /* ---------- state ---------- */
 function state() {
@@ -52,14 +59,13 @@ export function renderLift(v) {
   v.innerHTML = `<nav class="seg" aria-label="Lift views">${tabs.map(([id, l]) =>
     `<button type="button" data-lv="${id}" aria-pressed="${view === id}">${l}</button>`).join('')}</nav><div id="lv" class="view"></div>`;
   const lv = v.querySelector('#lv');
-  if (loading()) { lv.innerHTML = skeleton(); return; }
+  if (isLoading()) { busy(lv, view === 'lib' || view === 'fin' || view === 'prog' ? 'list' : 'lift'); return; }
+  ready(lv);
   if (view === 'lib') renderLib(lv); else if (view === 'fin') renderFin(lv); else if (view === 'prog') renderProg(lv); else renderLog(lv);
-  hydrate(lv); watchVideos(lv);
+  hydrate(lv);
 }
-const loading = () => !store.all('sessions').length && store.syncStatus().state !== 'local' && !store.syncStatus().lastSync;
-const skeleton = () => `<div class="card" aria-busy="true" aria-label="Loading"><div class="skel line" style="width:40%"></div><div class="skel title"></div></div>
-  ${'<div class="card"><div class="skel line" style="width:60%"></div><div class="skel block"></div></div>'.repeat(2)}`;
-const rerender = () => root && renderLift(root);
+const onLift = () => !!root && root.isConnected && !!root.querySelector('nav.seg[aria-label="Lift views"]');
+const rerender = () => { if (onLift()) renderLift(root); };      // an Undo that fires after you left this tab just writes data
 
 /* ---------- LOG ---------- */
 function renderLog(v) {
@@ -98,8 +104,8 @@ function liftCard(l, base, dr, st) {
   const alts = L.swapOptions(base).length > 1;
   return `<section class="card lift" data-lift="${l.id}" data-done="${allDone(dr.lifts[l.id])}" aria-labelledby="h-${l.id}">
     <div class="lift-head">
-      <div><h3 class="h3" id="h-${l.id}">${esc(l.name)}</h3><span class="small muted">${L.schemeStr(l)}</span></div>
-      <div class="tags">${allDone(dr.lifts[l.id]) ? '<span class="tag done">Done</span>' : ''}${up ? `<span class="tag up">↑ ${r1(tg - lastTop)} lb</span>` : ''}${l.optional ? '<span class="tag neutral">Optional</span>' : ''}${l.slotOf ? '<span class="tag neutral">Swapped in</span>' : ''}</div>
+      <div class="xrow">${thumb(stillOf(l.id), 'lift')}<span class="xmain"><h3 class="xname" id="h-${l.id}">${esc(l.name)}</h3><span class="xmeta">${esc([L.schemeStr(l), l.optional ? 'Optional' : '', l.slotOf ? 'Swapped in' : ''].filter(Boolean).join(' · '))}</span></span></div>
+      <div class="tags">${allDone(dr.lifts[l.id]) ? '<span class="tag done">Done</span>' : ''}${up ? `<span class="tag up">${icon('arrow-up')}<span class="sr-only">Up </span>${r1(tg - lastTop)} lb</span>` : ''}</div>
     </div>
     <div class="tvl">
       <div><span class="label">Today</span><div><span class="big-target num">${big}</span> <span class="small muted">${L.unitOf(l, tg)}</span></div></div>
@@ -107,10 +113,9 @@ function liftCard(l, base, dr, st) {
     </div>
     ${l.note ? `<p class="small muted">${esc(l.note)}</p>` : ''}
     <div class="sets" data-sets="${l.id}">${setsHtml(l, dr.lifts[l.id])}</div>
-    ${LIB[l.id] ? clipBlock(l.id) : ''}
     <div class="lift-actions">
       <button class="btn quiet" type="button" data-add="${l.id}">Add a set</button>
-      ${LIB[l.id] ? `<button class="btn quiet" type="button" data-clip="${l.id}" aria-expanded="${openClips.has(l.id)}">${openClips.has(l.id) ? 'Hide form' : 'Form'}</button>` : ''}
+      ${LIB[l.id] ? `<button class="btn quiet" type="button" data-form="${l.id}" aria-haspopup="dialog">Form</button>` : ''}
       ${alts ? `<button class="btn quiet" type="button" data-swap="${base.id}" data-cur="${l.id}">Swap</button>` : ''}
     </div>
   </section>`;
@@ -139,14 +144,6 @@ function setsHtml(l, d) {
   }).join('');
 }
 
-function clipBlock(id) {
-  const Lb = LIB[id];
-  return `<div class="clip ${WIDE.has(id) ? 'wide' : ''}" data-clipbox="${id}" ${openClips.has(id) ? '' : 'hidden'}>
-    <video class="clip-video" ${openClips.has(id) ? `data-src="${clipOf(id)}" data-poster="${stillOf(id)}"` : ''} muted loop playsinline preload="none" aria-label="Form clip for ${esc(nameOf(id))}. Tap for sound"></video>
-    <p class="clip-missing-msg small muted">The clip isn't available right now. It loads when you're signed in and online.</p>
-    <ul class="cues small">${Lb.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-    <span class="small muted">From: ${esc(Lb.src)} · tap the clip for sound</span></div>`;
-}
 const nameOf = id => L.nameOf(id, store.all('sessions'));
 
 function updateSets(id) {
@@ -165,7 +162,7 @@ function renderDone(v, st, ti) {
   v.innerHTML = `<div class="card">
       <div class="between"><span class="label">Logged ${L.shortDate(s.date)}</span><span class="tag done">Done</span></div>
       <h2 class="display-xl">${esc(s.day_label || L.dayLabel(s.day))}</h2>
-      ${entries.length ? `<div class="kv">${entries.map(([id, l]) => `<div><span>${esc(l.name)}</span><span class="num">${esc(L.setsStr(l.sets))} ${l.hit ? '<span class="tag up">↑ next time</span>' : ''}</span></div>`).join('')}</div>` : '<p>Rest day logged.</p>'}
+      ${entries.length ? `<div class="kv">${entries.map(([id, l]) => `<div><span>${esc(l.name)}</span><span class="num">${esc(L.setsStr(l.sets))} ${l.hit ? `<span class="tag up">${icon('arrow-up')}<span class="sr-only">Weight goes up </span>next time</span>` : ''}</span></div>`).join('')}</div>` : '<p>Rest day logged.</p>'}
       <p class="small">Next up: <b>${esc(L.dayLabel(L.nextDayAfter(ti.slot)))}</b></p></div>
     <div class="card"><span class="label">Need to change something?</span>
       <button class="btn quiet block" type="button" data-act="day">Log a different day today</button>
@@ -252,7 +249,7 @@ function daySheet() {
         const hadWork = prevDraft && Object.values(prevDraft.lifts).some(x => x.sets.some(s => s.done));
         pickDay = (k === ti.day && !ti.done) ? null : k;
         if (prevDraft && prevDraft.day !== k) { draftMem = null; if (hadWork) store.remove('app_state', 'draft'); }
-        view = 'log'; closeSheet(); window.scrollTo(0, 0); rerender();
+        dismissToast(); view = 'log'; closeSheet(); window.scrollTo(0, 0); rerender();
         if (hadWork && prevDraft.day !== k) toast(`Switched to ${L.dayLabel(k)}. Your ${L.dayLabel(prevDraft.day)} sets were set aside.`, { undo: () => {
           pickDay = prevPick; store.put('app_state', { key: 'draft', value: prevDraft }); draftMem = null; rerender(); } });
       }
@@ -266,9 +263,9 @@ function swapSheet(baseId, curId) {
   const base = Object.values(PROGRAM.days).flatMap(d => d.lifts).find(b => b.id === baseId);
   openSheet('Swap ' + base.name, body => {
     body.innerHTML = `<p class="small muted">Your pick sticks until you change it.</p>
-      <div class="pick">${L.swapOptions(base).map(([id, name]) => `<button class="pick-row" type="button" data-to="${id}" aria-pressed="${id === curId}">
-        <span class="h3">${esc(name)}${id === base.id ? ' <span class="small muted">(program)</span>' : ''}</span>
-        <span class="small muted num">${id === curId ? 'Current' : st.targets[id] != null ? 'next ' + st.targets[id] : ''}</span></button>`).join('')}</div>`;
+      <div class="pick">${L.swapOptions(base).map(([id, name]) => exRow({ tag: 'button', chev: false, side: id === curId ? icon('check') : '', name, path: stillOf(id), kind: 'lift', attrs: `data-to="${id}" aria-pressed="${id === curId}"`, cls: id === curId ? 'is-current' : '',
+        meta: [id === base.id ? 'Program lift' : '', id === curId ? 'Current' : st.targets[id] != null ? 'Next ' + st.targets[id] : ''].filter(Boolean).join(' · ') || 'Alternative' })).join('')}</div>`;
+    hydrate(body);
     body.onclick = e => {
       const b = e.target.closest('[data-to]'); if (!b) return;
       const to = b.dataset.to; if (to === curId) return closeSheet();
@@ -286,24 +283,52 @@ function swapSheet(baseId, curId) {
 }
 
 /* ---------- exercise library ---------- */
+// The one muted line under an exercise name. The target leads (with its unit) and the long "Last" string comes last,
+// so only that part is ever cut off: "Next 140 lb · Last Dec 11: 135 × 5".
+function liftMeta(id, st, extra = []) {
+  const last = L.lastOf(id, st.sessions), tg = st.targets[id], parts = [];
+  if (tg != null) {
+    const base = L.liftById(id) || { type: LIB[id]?.type || 'load' };
+    parts.push(`Next ${tg} ${L.unitOf({ ...base, type: id.includes('pullup') ? 'assist' : base.type }, tg)}`);
+  }
+  parts.push(...extra, last ? `Last ${L.shortDate(last.date)}: ${L.setsStr(last.sets)}` : 'Not logged yet');
+  return parts;
+}
+
 function renderLib(v) {
   const st = state(), inRot = new Set(Object.values(st.swaps));
   v.innerHTML = `<p class="small muted">Main lifts stay fixed. Swap accessories on the Log screen and the pick sticks. Tap any exercise for its form clip, history and target.</p>
-    ${L.libraryGroups(st.sessions).map(g => `<section class="card"><h2 class="label">${esc(g.day === 'log' ? 'Before the program' : L.dayLabel(g.day))}</h2>
+    <div class="search"><label class="sr-only" for="ex-q">Search exercises</label>
+      <input class="input" id="ex-q" type="search" placeholder="Search exercises" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(exQuery)}"></div>
+    <div class="view" id="ex-groups">${L.libraryGroups(st.sessions).map(g => `<section class="card" data-exg><h2 class="label">${esc(g.day === 'log' ? 'Before the program' : L.dayLabel(g.day))}</h2>
       <div class="list">${g.ids.map(id => {
-        const last = L.lastOf(id, st.sessions), main = PROGRAM.days[g.day]?.lifts.some(l => l.id === id);
-        return `<button class="list-row" type="button" data-ex="${id}"><span><span class="h3">${esc(nameOf(id))}</span>
-          <span class="tags">${main ? '' : '<span class="tag neutral">Swap option</span>'}${inRot.has(id) ? '<span class="tag neutral">In use</span>' : ''}</span></span>
-          <span class="small muted num">${st.targets[id] != null ? 'Next ' + st.targets[id] + '<br>' : ''}${last ? 'Last ' + esc(L.setsStr(last.sets)) : 'Not logged'}</span></button>`;
-      }).join('')}</div></section>`).join('')}`;
+        const main = PROGRAM.days[g.day]?.lifts.some(l => l.id === id);
+        const parts = liftMeta(id, st, [inRot.has(id) ? 'In use' : '', main ? '' : 'Swap option'].filter(Boolean));
+        return exRow({ tag: 'button', name: nameOf(id), meta: parts.join(' · '), path: stillOf(id), kind: 'lift', attrs: `data-ex="${id}" data-name="${esc(nameOf(id).toLowerCase())}"` });
+      }).join('')}</div></section>`).join('')}</div>
+    <p class="sr-only" id="ex-live" role="status" aria-live="polite"></p>
+    <div id="ex-empty" hidden>${emptyState({ title: 'No matches', line: 'Try a shorter name, like “curl”.', action: { label: 'Clear search', attrs: 'data-exclear' } })}</div>`;
+  filterLib(v);
+}
+
+// Pure UI filter: hides rows whose name doesn't contain the query, and groups left with no rows.
+function filterLib(scope) {
+  const q = exQuery.trim().toLowerCase();
+  let shown = 0;
+  scope.querySelectorAll('[data-exg]').forEach(g => {
+    let n = 0;
+    g.querySelectorAll('[data-ex]').forEach(r => { const ok = !q || r.dataset.name.includes(q); r.hidden = !ok; r.toggleAttribute('data-first', ok && !n); if (ok) n++; });
+    g.hidden = !n; shown += n;
+  });
+  const e = scope.querySelector('#ex-empty'); if (e) e.hidden = !q || shown > 0;
+  const live = scope.querySelector('#ex-live'); if (live) live.textContent = !q ? '' : shown ? `${shown} exercise${shown === 1 ? '' : 's'}` : 'No matches';
 }
 
 function exSheet(id) {
   const st = state(), h = L.historyOf(id, st.sessions), Lb = LIB[id];
   const pts = h.slice().reverse().map(x => ({ x: x.date, y: L.topW(x.sets) })).filter(p => p.y > 0);
   openSheet(nameOf(id), body => {
-    body.innerHTML = `${Lb ? `<div class="clip ${WIDE.has(id) ? 'wide' : ''}"><video class="clip-video" data-src="${clipOf(id)}" data-poster="${stillOf(id)}" muted loop playsinline aria-label="Form clip. Tap for sound"></video>
-        <p class="clip-missing-msg small muted">The clip isn't available right now. It loads when you're signed in and online.</p>
+    body.innerHTML = `${Lb ? `<div class="clip ${WIDE.has(id) ? 'wide' : ''}">${clipFrame({ src: clipOf(id), poster: stillOf(id), label: 'Form clip. Tap for sound' })}
         <ul class="cues small">${Lb.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>${creditLine(id, Lb.src)}</div>` : ''}
       <div class="card flat"><span class="label">Next target</span>
         <div class="stepper"><span class="label">lb</span>
@@ -313,7 +338,8 @@ function exSheet(id) {
         <button class="btn block" type="button" id="tsave">Save target</button><p class="msg" id="tmsg" role="status"></p></div>
       ${pts.length > 1 ? `<div><span class="label">Top set over time</span>${lineChart(pts, { label: 'Top set' })}</div>` : ''}
       <div><span class="label">History</span>${h.length ? `<div class="kv">${h.map(x => `<div><span>${L.shortDate(x.date)}</span><span class="num">${esc(L.setsStr(x.sets))} ${x.hit ? '<span class="tag done">Hit</span>' : ''}</span></div>`).join('')}</div>`
-        : '<p class="small muted">Not logged yet. It shows up here after you log it.</p>'}</div>`;
+        : emptyState({ title: 'No history yet', line: 'Log your first set and it shows up here.', action: { label: "Go to today's workout", attrs: 'data-gotolog' }, level: 3 })}</div>`;
+    body.querySelector('[data-gotolog]')?.addEventListener('click', () => { closeSheet(); view = 'log'; rerender(); root.querySelector('[data-lv="log"]')?.focus(); });
     hydrate(body); watchVideos(body);
     const inp = body.querySelector('#tgt');
     body.querySelectorAll('[data-tstep]').forEach(b => b.onclick = () => { inp.value = Math.max(0, (+inp.value || 0) + +b.dataset.tstep); });
@@ -334,8 +360,8 @@ function renderFin(v) {
     ${M.FIN.map(f => { const r = M.finRoutine(f), tot = r.items.reduce((a, b) => a + b.min, 0);
       return `<section class="card"><span class="label">${f.items.length} moves${f.rounds > 1 ? ' · ' + f.rounds + ' rounds' : ''} · ${M.fmtMin(tot)}</span>
         <h2 class="h2">${esc(f.label)}</h2><p class="small muted">${esc(f.note)}</p>
-        <ol class="cues small">${f.items.map(([k, min]) => `<li>${esc(M.MOVES[k].name)} <span class="muted num">${M.fmtMin(min)}</span></li>`).join('')}</ol>
-        <button class="btn block" type="button" data-fin="${f.id}">Start ${esc(f.label)}</button></section>`; }).join('')}`;
+        <div class="xrows">${f.items.map(([k, min]) => exRow({ name: M.MOVES[k].name, meta: M.fmtMin(min), path: M.poster(k), kind: M.MOVES[k].area === 'Finisher' ? 'lift' : 'mob' })).join('')}</div>
+        <button class="btn quiet block" type="button" data-fin="${f.id}">Start ${esc(f.label)}</button></section>`; }).join('')}`;
 }
 
 /* ---------- progress ---------- */
@@ -346,32 +372,20 @@ function renderProg(v) {
   const recent = L.sortedSessions(st.sessions).slice(0, 12);
   v.innerHTML = `<section class="card"><div class="between"><h2 class="label">Bench top set</h2><span class="small">Goal 5×5 at <b>155</b> by Feb 14</span></div>
       ${bh.length ? lineChart(bh, { goal: 155, goalDate: '2027-02-14', startDate: '2026-11-05', label: 'Bench top set' }) : '<p class="small muted">No bench sessions yet. Log a Push day to start the line.</p>'}</section>
-    <section class="card"><h2 class="label">Main lifts</h2><div class="kv">${big.map(id => { const l = L.lastOf(id, st.sessions);
-      return `<div><span>${esc(nameOf(id))}</span><span class="num">${l ? esc(L.setsStr(l.sets)) + ' · ' : ''}next <b>${st.targets[id] ?? '—'}</b></span></div>`; }).join('')}</div></section>
+    <section class="card"><h2 class="label">Main lifts</h2><div class="xrows">${big.map(id => exRow({ name: nameOf(id), meta: liftMeta(id, st).join(' · '), path: stillOf(id), kind: 'lift' })).join('')}</div></section>
     <section class="card"><h2 class="label">Recent sessions</h2>${recent.length ? `<div class="kv">${recent.map(s => { const ls = Object.values(s.lifts || {});
       return `<div><span>${L.shortDate(s.date)} · ${esc(s.day_label || L.dayLabel(s.day))}</span><span class="muted">${ls.length ? ls.filter(l => l.hit).length + ' of ' + ls.length + ' hit' : 'Rest'}</span></div>`; }).join('')}</div>`
-      : '<p class="small muted">No sessions yet. Start today\'s workout on the Log screen.</p>'}</section>`;
-}
-
-/* ---------- videos: play only on screen, tap for sound ---------- */
-let io = null;
-function watchVideos(scope) {
-  if (!('IntersectionObserver' in window)) return;
-  io = io || new IntersectionObserver(es => es.forEach(e => {
-    const x = e.target;
-    if (e.isIntersecting && !matchMedia('(prefers-reduced-motion: reduce)').matches) x.play().catch(() => {}); else x.pause();
-  }), { threshold: .4 });
-  scope.querySelectorAll('video.clip-video').forEach(x => io.observe(x));
+      : emptyState({ title: 'No history yet', line: 'Log your first set and it shows up here.', action: { label: "Go to today's workout", attrs: 'data-gotolog' }, level: 3 })}</section>`;
 }
 
 /* ---------- events (one listener for the whole tab) ---------- */
 document.addEventListener('click', e => {
   if (!root || !root.isConnected) return;
-  const vd = e.target.closest('video.clip-video');
-  if (vd) { vd.muted = !vd.muted; vd.play().catch(() => {}); return; }
   if (!root.contains(e.target)) return; // sheets handle their own taps
   const t = e.target;
-  const lv = t.closest('[data-lv]'); if (lv) { view = lv.dataset.lv; rerender(); return; }
+  const lv = t.closest('[data-lv]'); if (lv) { dismissToast(); view = lv.dataset.lv; transition(rerender); return; }
+  if (t.closest('[data-gotolog]')) { view = 'log'; rerender(); return; }
+  if (t.closest('[data-exclear]')) { exQuery = ''; const q = root.querySelector('#ex-q'); q.value = ''; filterLib(root); q.focus(); return; }
   const ex = t.closest('[data-ex]'); if (ex) return exSheet(ex.dataset.ex);
   const fin = t.closest('[data-fin]');
   if (fin) { const f = M.FIN.find(x => x.id === fin.dataset.fin); return startTimer(M.expand(M.finRoutine(f)), () => toast(f.label + ' done.')); }
@@ -387,10 +401,16 @@ document.addEventListener('click', e => {
   const tk = t.closest('[data-tick]');
   if (tk) {
     const [id, i] = tk.dataset.tick.split('|'), d = draftMem.lifts[id], s = d.sets[+i];
+    const dm = draftMem;                                 // the draft this tap belongs to
     s.done = !s.done;
     delete active[id];                                   // focus moves to the next open set
-    saveDraft(); updateSets(id);
+    saveDraft(); updateSets(id);                         // local draft + UI first; the store syncs on its own timer
     if (s.done) startRest();
+    else toast(`Set ${+i + 1} un-logged.`, { undo: () => {
+      if (!dm || draftMem !== dm) return;               // the draft was finished, switched or cleared: never save a stale or null one
+      s.done = true; delete active[id]; saveDraft();
+      if (onLift() && root.querySelector(`[data-lift="${id}"]`)) updateSets(id);
+    } });
     return;
   }
   const ed = t.closest('[data-edit]');
@@ -408,20 +428,12 @@ document.addEventListener('click', e => {
     d.sets.push({ w: last.w, r: last.r, done: false }); active[id] = d.sets.length - 1;
     saveDraft(); updateSets(id); return;
   }
-  const clip = t.closest('[data-clip]');
-  if (clip) {
-    const id = clip.dataset.clip, box = root.querySelector(`[data-clipbox="${id}"]`), vid = box.querySelector('video');
-    const open = box.hidden;
-    box.hidden = !open; open ? openClips.add(id) : openClips.delete(id);
-    clip.textContent = open ? 'Hide form' : 'Form'; clip.setAttribute('aria-expanded', open);
-    if (open) { vid.dataset.src = clipOf(id); vid.dataset.poster = stillOf(id); vid.removeAttribute('data-ready'); vid.closest('.clip')?.classList.remove('clip-missing'); hydrate(box).then(() => watchVideos(box)); }
-    else vid.pause();
-    return;
-  }
+  const form = t.closest('[data-form]'); if (form) return exSheet(form.dataset.form);
   const sw = t.closest('[data-swap]'); if (sw) return swapSheet(sw.dataset.swap, sw.dataset.cur);
 });
 
 document.addEventListener('input', e => {
+  if (e.target.id === 'ex-q' && root && root.contains(e.target)) { exQuery = e.target.value; filterLib(root); return; }
   const i = e.target.closest && e.target.closest('[data-k]');
   if (!i || !root || !root.contains(i) || !draftMem) return;
   const [id, n, f] = i.dataset.k.split('|'), v = i.value.replace(',', '.').trim();

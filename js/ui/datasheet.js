@@ -7,7 +7,9 @@ import { mediaUrl } from '../media.js';
 import { LIB, clipOf, stillOf } from '../data/library.js';
 import { CLIPS } from '../data/clips.js';
 import * as M from '../logic/mobility.js';
+import { icon } from './icons.js';
 
+const OK = '[[ok]]', NO = '[[no]]';   // swapped for Lucide check / x icons after the text is escaped
 const NAMES = { sessions: 'Workouts', targets: 'Lift targets', swaps: 'Swaps', mobility: 'Mobility nights', weights: 'Weigh-ins', app_state: 'Other saved items' };
 const ONE = { sessions: 'workout', targets: 'lift target', swaps: 'swap', mobility: 'mobility night', weights: 'weigh-in', app_state: 'other saved item' };
 const count = (t, n) => `${n} ${n === 1 ? ONE[t] : NAMES[t].toLowerCase()}`;
@@ -27,7 +29,7 @@ export function openDataSheet({ sb, email }) {
         : st.pending ? `Uploading ${st.pending} change${st.pending === 1 ? '' : 's'}...`
         : st.lastSync ? `Everything is synced. Last checked ${ago(st.lastSync)}.` : 'Checking for changes...';
       body.innerHTML = `
-        <div class="card" style="box-shadow:none;background:var(--raise)">
+        <div class="card flat">
           <span class="label">Sync</span>
           <p class="small ${st.state === 'error' ? 'msg err' : ''}" role="status">${line}</p>
           ${sb ? '<button class="btn" type="button" id="d-sync">Sync now</button>' : ''}
@@ -37,7 +39,7 @@ export function openDataSheet({ sb, email }) {
         <label class="btn" for="d-file">Import a backup file</label>
         <input id="d-file" type="file" accept="application/json,.json" class="sr-only">
         <p class="msg" id="d-msg" role="status"></p>
-        ${sb ? '<div class="stack"><span class="label">Clips on this phone</span><p class="small" id="d-save-out" role="status">Checking…</p><button class="btn block" type="button" id="d-save">Save all clips</button></div>' : ''}
+        ${sb ? '<div class="stack"><span class="label">Clips on this phone</span><p class="small" id="d-save-out" role="status" aria-busy="true"><span class="skel bar"></span></p><button class="btn block" type="button" id="d-save">Save all clips</button></div>' : ''}
         ${sb ? '<button class="btn quiet" type="button" id="d-media">Check videos</button><div class="small" id="d-media-out" role="status"></div>' : ''}
         ${email ? `<div class="between"><span class="small muted">Signed in as ${email.replace(/[<>&"]/g, '')}</span><button class="btn text" type="button" id="d-out">Sign out</button></div>` : ''}`;
       const sync = body.querySelector('#d-sync');
@@ -98,21 +100,21 @@ async function checkMedia(sb, out, btn) {
     for (const [f, n] of Object.entries(want)) {
       const r = await sb.storage.from('media').list(f, { limit: 1000 });
       const got = r.error ? 'error: ' + r.error.message : r.data.filter(x => x.id).length;
-      lines.push(`${f}: ${got} of ${n} files ${got === n ? '✓' : '✗'}`);
+      lines.push(`${f}: ${got} of ${n} files ${got === n ? OK : NO}`);
       if (f === 'lclips' && !r.error) {
         const have = new Set(r.data.filter(x => x.id).map(x => x.name));
         const gone = Object.keys(CLIPS).filter(id => !have.has(id + '.mp4'));
-        lines.push(gone.length ? `Credited clips missing from lclips (${gone.length}): ${gone.join(', ')} ✗` : `All ${Object.keys(CLIPS).length} credited clips are in lclips ✓`);
+        lines.push(gone.length ? `Credited clips missing from lclips (${gone.length}): ${gone.join(', ')} ${NO}` : `All ${Object.keys(CLIPS).length} credited clips are in lclips ${OK}`);
       }
     }
     const s = await sb.storage.from('media').createSignedUrl('lclips/bench.mp4', 600);
     if (s.error) lines.push('Test link for lclips/bench.mp4: ' + s.error.message);
     else {
       const res = await fetch(s.data.signedUrl, { headers: { Range: 'bytes=0-1' } });
-      lines.push(`Test clip download: ${res.ok ? 'works ✓' : 'failed (' + res.status + ')'}, type ${res.headers.get('content-type') || 'unknown'}`);
+      lines.push(`Test clip download: ${res.ok ? 'works ' + OK : 'failed (' + res.status + ')'}, type ${res.headers.get('content-type') || 'unknown'}`);
     }
   } catch (e) { lines.push("Couldn't read the bucket: " + (e.message || e)); }
-  out.innerHTML = lines.map(l => '<div>' + l.replace(/[<>&]/g, '') + '</div>').join('');
+  out.innerHTML = lines.map(l => '<div>' + l.replace(/[<>&]/g, '').replace('[[ok]]', icon('check', 'inline') + '<span class="sr-only"> ok</span>').replace('[[no]]', icon('x', 'inline') + '<span class="sr-only"> missing</span>') + '</div>').join('');
   btn.disabled = false;
 }
 
@@ -145,11 +147,13 @@ async function wireSaveAll(btn, out) {
   const all = allMedia();
   const show = () => {
     if (!out.isConnected) return;
+    out.removeAttribute('aria-busy');
     if (job) { out.textContent = `Saving… ${job.done} of ${job.total}. You can close this; it keeps going.`; btn.disabled = true; btn.textContent = 'Saving…'; return; }
     btn.disabled = false; btn.textContent = 'Save all clips';
   };
   if (job) { job.show = show; return show(); }
-  const have = new Set(await cachedPaths());
+  const have = new Set(await cachedPaths().catch(() => []));
+  out.removeAttribute('aria-busy');
   const missing = all.filter(p => !have.has(p));
   out.textContent = missing.length ? `${all.length - missing.length} of ${all.length} saved. Saving the rest can be several hundred MB of video; best on Wi-Fi.` : `All ${all.length} saved. Clips open instantly, even offline.`;
   if (!missing.length) { btn.hidden = true; return; }

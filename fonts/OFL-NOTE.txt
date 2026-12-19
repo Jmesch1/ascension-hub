@@ -1,0 +1,2 @@
+Sora and Inter are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+See CREDITS.txt in this folder for the full list of fonts and icons used.

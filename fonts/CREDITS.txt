@@ -1,0 +1,11 @@
+Third-party assets used by Ascension Hub
+
+Fonts (self-hosted, latin subset, woff2), both licensed under the SIL Open Font License 1.1 (https://openfontlicense.org):
+  - Sora (sora-var.woff2, weights 600-700), Copyright the Sora Project Authors (https://github.com/sora-xor/sora-font)
+  - Inter (inter-var.woff2, weights 400-700), Copyright the Inter Project Authors (https://github.com/rsms/inter)
+Downloaded from the Google Fonts CDN (fonts.gstatic.com) once; nothing loads from Google at runtime.
+
+Icons: Lucide (https://lucide.dev), ISC License. Copyright (c) Lucide Icons and Contributors. Paths are inlined in js/ui/icons.js.
+
+Unused legacy files kept on disk, no longer referenced by the app: barlow-condensed-600.woff2, barlow-condensed-700.woff2 (Barlow Condensed, OFL),
+public-sans-var.woff2 (Public Sans, OFL).

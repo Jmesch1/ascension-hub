@@ -68,10 +68,11 @@ async function showStep() {
   const nx = R.steps[i + 1];
   el.querySelector('#t-next').textContent = nx ? 'Up next: ' + nx.name : 'Last move';
   el.querySelector('#t-back').disabled = i === 0;
-  clipBox.innerHTML = '';
+  clipBox.innerHTML = '<div class="skel fill"></div>'; clipBox.setAttribute('aria-busy', 'true');   // while the signed links are fetched
   const want = i;
   const [src, pst] = await Promise.all([s.clip && mediaUrl(s.clip), s.poster && mediaUrl(s.poster)]);
   if (want !== i || !el) return;
+  clipBox.removeAttribute('aria-busy');
   if (src) {
     clipBox.innerHTML = `<video playsinline loop ${pst ? `poster="${pst}"` : ''}></video>`;
     const v = clipBox.querySelector('video');

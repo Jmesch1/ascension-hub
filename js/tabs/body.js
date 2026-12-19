@@ -4,11 +4,16 @@ import * as store from '../store.js';
 import * as L from '../logic/lift.js';
 import { PHASE } from '../data/program.js';
 import { lineChart } from '../ui/chart.js';
-import { toast } from '../ui/toast.js';
+import { toast, dismissToast } from '../ui/toast.js';
+import { icon } from '../ui/icons.js';
+import { isLoading, busy, ready } from '../ui/skeleton.js';
+// Undo closures only repaint when their own screen is still the one showing (the view container is shared by all tabs).
+const here = (v, sel) => !!v && v.isConnected && !!v.querySelector(sel);
+const loadingView = v => isLoading() ? (busy(v, 'cards'), true) : (ready(v), false);
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const r1 = n => Math.round(n * 10) / 10;
-const PLAN = { kcal: 3000, protein: 155, carbs: 425, fat: 75, fiber: 35 };
+export const PLAN = { kcal: 3000, protein: 155, carbs: 425, fat: 75, fiber: 35 };
 const st = k => store.get('app_state', k)?.value ?? null;
 const put = (k, value) => store.put('app_state', { key: k, value });
 const shift = (d, n) => { const x = L.parseD(d); x.setDate(x.getDate() + n); return L.ymd(x); };
@@ -31,6 +36,7 @@ function proteinDays(end) {
 }
 
 export function renderFood(v) {
+  if (loadingView(v)) return;
   const t = L.today(), sel = foodDay || t, f = food(sel) || {};
   const week = [...Array(7)].map((_, i) => shift(t, -i));
   const logged = week.map(food).filter(Boolean);
@@ -39,7 +45,7 @@ export function renderFood(v) {
   const field = (id, label, val, ph, wide) => `<label class="field ${wide ? 'wide' : ''}"><span class="label">${label}</span><input class="input num" id="${id}" type="text" inputmode="decimal" value="${val ?? ''}" placeholder="${ph}"></label>`;
   v.innerHTML = `
     <section class="card" aria-labelledby="f-day">
-      <div class="between"><span class="label">Totals from Cronometer</span>${f.kcal != null || f.protein != null ? '<span class="tag done">✓ Saved</span>' : ''}</div>
+      <div class="between"><span class="label">Totals from Cronometer</span>${f.kcal != null || f.protein != null ? `<span class="tag done">${icon('check')}Saved</span>` : ''}</div>
       <h2 class="display" id="f-day">${sel === t ? 'Today' : esc(L.niceDate(sel))}</h2>
       ${f.kcal != null || f.protein != null ? meters(f) : ''}
       <div class="grid2">
@@ -60,7 +66,7 @@ export function renderFood(v) {
         <div class="stat"><span class="label">Avg protein</span><span class="v">${avg('protein') ?? '–'}</span></div>
       </div>
       <ul class="day-rows">${week.map(d => { const x = food(d); return `<li><button class="day-row" type="button" data-fday="${d}" aria-current="${d === sel}">
-          <span class="between"><b>${d === t ? 'Today' : esc(L.niceDate(d))}</b><span class="small num muted">${x ? `${x.kcal ?? '–'} kcal · <span class="${(x.protein || 0) >= 150 ? 'ok-text' : ''}">${x.protein ?? '–'} P${(x.protein || 0) >= 150 ? ' ✓' : ''}</span> · ${x.carbs ?? '–'} C · ${x.fat ?? '–'} F` : 'Not entered'}</span></span>
+          <span class="between"><b>${d === t ? 'Today' : esc(L.niceDate(d))}</b><span class="small num muted">${x ? `${x.kcal ?? '–'} kcal · <span class="${(x.protein || 0) >= 150 ? 'ok-text' : ''}">${x.protein ?? '–'} P${(x.protein || 0) >= 150 ? icon('check') + '<span class="sr-only"> goal met</span>' : ''}</span> · ${x.carbs ?? '–'} C · ${x.fat ?? '–'} F` : 'Not entered'}</span></span>
           ${x ? `<span class="track ${(x.protein || 0) >= 150 ? 'hit' : ''}" aria-hidden="true"><i style="width:${Math.min(100, (x.protein || 0) / PLAN.protein * 100)}%"></i></span>` : ''}</button></li>`; }).join('')}</ul>
     </section>`;
 }
@@ -71,7 +77,7 @@ function saveFood(v) {
   if (rec.kcal == null && rec.protein == null) { v.querySelector('#f-msg').textContent = 'Enter at least calories or protein.'; return; }
   const before = food(sel);
   put('food:' + sel, rec); foodDay = null; renderFood(v); window.scrollTo(0, 0);
-  toast(`Saved ${sel === t ? "today's" : L.shortDate(sel)} totals.`, { undo: () => { before ? put('food:' + sel, before) : store.remove('app_state', 'food:' + sel); renderFood(v); } });
+  toast(`Saved ${sel === t ? "today's" : L.shortDate(sel)} totals.`, { undo: () => { before ? put('food:' + sel, before) : store.remove('app_state', 'food:' + sel); if (here(v, '#f-day')) renderFood(v); } });
 }
 
 /* ---------- CHECK-IN ---------- */
@@ -81,6 +87,7 @@ function countMob(end, pred) { let n = 0; for (let i = 0; i < 7; i++) { const m 
 const checkins = () => store.all('app_state').filter(r => r.key.startsWith('checkin:') && !r.deleted).map(r => ({ date: r.key.slice(8), ...r.value })).sort((a, b) => b.date.localeCompare(a.date));
 
 export function renderCheck(v) {
+  if (loadingView(v)) return;
   const t = L.today(), W = weights(), pts = Object.entries(W).sort().map(([x, y]) => ({ x, y }));
   const a7 = weekAvg(t, W), prev = weekAvg(shift(t, -7), W), rate = a7 != null && prev != null ? r1(a7 - prev) : null;
   const bench = L.lastOf('bench', store.all('sessions'));
@@ -104,7 +111,7 @@ export function renderCheck(v) {
     </section>
     ${pace}
     <section class="card" id="c-form" aria-labelledby="c-wk">
-      <div class="between"><h2 class="label" id="c-wk">Weekly check-in · ${esc(L.niceDate(t))}</h2>${ex.savedAt ? '<span class="tag done">✓ Saved</span>' : ''}</div>
+      <div class="between"><h2 class="label" id="c-wk">Weekly check-in · ${esc(L.niceDate(t))}</h2>${ex.savedAt ? `<span class="tag done">${icon('check')}Saved</span>` : ''}</div>
       <p class="small muted">Prefilled from what the app already knows. Adjust anything that's off.</p>
       <div class="grid2">
         ${nf('avgWeight', 'Avg morning weight', val('avgWeight', a7), 'decimal')}
@@ -145,7 +152,7 @@ function saveCheck(v) {
   o.savedAt = new Date().toISOString();
   const before = st('checkin:' + t);
   put('checkin:' + t, o); renderCheck(v);
-  toast('Check-in saved.', { undo: () => { before ? put('checkin:' + t, before) : store.remove('app_state', 'checkin:' + t); renderCheck(v); } });
+  toast('Check-in saved.', { undo: () => { before ? put('checkin:' + t, before) : store.remove('app_state', 'checkin:' + t); if (here(v, '#c-form')) renderCheck(v); } });
 }
 
 /* ---------- GROCERIES ---------- */
@@ -160,6 +167,7 @@ const groc = () => structuredClone(st('groceries') || st('legacy_state_groc') ||
 let addWhere = 'walmart';
 
 export function renderGroc(v) {
+  if (loadingView(v)) return;
   const G = groc();
   const sec = (w, label, hint) => {
     const its = G.items.filter(i => i.where === w), need = its.filter(i => i.need).length, secs = [...new Set(its.map(i => i.sec))];
@@ -168,7 +176,7 @@ export function renderGroc(v) {
       <p class="small muted">${hint}</p>
       ${secs.map(s => `<div class="gsec"><span class="label">${esc(s)}</span>${its.filter(i => i.sec === s).map(i => `
         <div class="gitem ${i.need ? '' : 'off'}"><input type="checkbox" id="gi-${i.id}" data-g="${i.id}" ${i.need ? 'checked' : ''}><label for="gi-${i.id}">${esc(i.name)}</label>
-          <button class="x" type="button" data-gx="${i.id}" aria-label="Remove ${esc(i.name)}">×</button></div>`).join('')}</div>`).join('')}
+          <button class="x" type="button" data-gx="${i.id}" aria-label="Remove ${esc(i.name)}">${icon('x')}</button></div>`).join('')}</div>`).join('')}
     </section>`;
   };
   const anyNeed = G.items.some(i => i.need);
@@ -182,9 +190,18 @@ export function renderGroc(v) {
     ${sec('market', 'Market (in person)', 'Fresh produce and fruit.')}
     ${anyNeed ? '<button class="btn block" type="button" data-gclear="1">Done shopping, clear checks</button>' : ''}`;
 }
-function saveGroc(G, v, msg, before) {
+// Writes the list. `undo` (optional) = { msg, run(list) -> list }: run gets a fresh copy of the CURRENT list and returns the
+// repaired one, so Undo only touches what its own action changed (items added or ticked since stay as they are).
+// If no grocery record existed before this action and Undo brings back exactly the default list, the record is dropped again.
+function saveGroc(G, v, undo) {
+  const hadRecord = !!(st('groceries') || st('legacy_state_groc'));
   put('groceries', G); renderGroc(v);
-  if (msg) toast(msg, { undo: () => { put('groceries', before); renderGroc(v); } });
+  if (!undo) { dismissToast(); return; }                   // any other grocery change closes a live Undo toast
+  toast(undo.msg, { undo: () => {
+    const list = undo.run(groc());
+    if (!hadRecord && JSON.stringify(list) === JSON.stringify(seed())) store.remove('app_state', 'groceries'); else put('groceries', list);
+    if (here(v, '#g-add')) renderGroc(v);
+  } });
 }
 function addItem(v) {
   const inp = v.querySelector('#g-name'), n = inp.value.trim(); if (!n) { inp.focus(); return; }
@@ -215,8 +232,16 @@ document.addEventListener('click', e => {
     const w = t.closest('[data-gw]'); if (w) { addWhere = w.dataset.gw; v.querySelectorAll('[data-gw]').forEach(b => b.setAttribute('aria-pressed', b === w)); return; }
     if (t.closest('[data-ga]')) return addItem(v);
     const x = t.closest('[data-gx]');
-    if (x) { const G = groc(), before = groc(), it = G.items.find(i => i.id === x.dataset.gx); G.items = G.items.filter(i => i.id !== it.id); return saveGroc(G, v, `Removed ${it.name}.`, before); }
-    if (t.closest('[data-gclear]')) { const G = groc(), before = groc(); G.items.forEach(i => i.need = false); return saveGroc(G, v, 'Checks cleared.', before); }
+    if (x) {
+      const G = groc(), at = G.items.findIndex(i => i.id === x.dataset.gx); if (at < 0) return;
+      const [it] = G.items.splice(at, 1);
+      return saveGroc(G, v, { msg: `Removed ${it.name}.`, run: L2 => { if (!L2.items.some(i => i.id === it.id)) L2.items.splice(Math.min(at, L2.items.length), 0, it); return L2; } });   // back at its old index
+    }
+    if (t.closest('[data-gclear]')) {
+      const G = groc(), ids = G.items.filter(i => i.need).map(i => i.id);
+      G.items.forEach(i => i.need = false);
+      return saveGroc(G, v, { msg: 'Checks cleared.', run: L2 => { L2.items.forEach(i => { if (ids.includes(i.id)) i.need = true; }); return L2; } });   // only the ones it cleared
+    }
   }
 });
 document.addEventListener('change', e => {

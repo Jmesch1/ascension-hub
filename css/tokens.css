@@ -1,31 +1,56 @@
-/* Design tokens. Every color, size, space, radius, shadow and duration in the app comes from here.
-   Spacing scale: 4 8 12 16 24 32. Type scale: 12 14 16 20 28 40 52.
-   Color roles: accent (blue) = primary actions. ok (green) = done/hit only. up (yellow) = weight going up only.
-   All text colors are at least 4.5:1 on base, surface and raise in both modes. */
+/* Design tokens. Every color, size, space, radius, shadow and duration in the app comes from here ("tokens only").
 
-@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("../fonts/barlow-condensed-600.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../fonts/barlow-condensed-700.woff2") format("woff2"); }
-@font-face { font-family: "Public Sans"; font-weight: 100 900; font-display: swap; src: url("../fonts/public-sans-var.woff2") format("woff2"); }
+   SPACING: 8px grid. Use --s-8 --s-16 --s-24 --s-32 --s-40 --s-48. --s-4 is a half-step, only for tight icon-to-text gaps
+     and tag padding. Never 12 or odd values.
+   TYPE: one scale, 12 14 16 20 24 32 40 (--fs-*). Sora (--font-display, 600/700) = headings, display text and big numbers.
+     Inter (--font-body, 400-700) = body and UI. Small .label caps stay; large Sora headings are sentence case, never all-caps.
+     Line-height by role: --lh-num (stats, big numbers), --lh-display (32/40), --lh-head (20/24), --lh-small (12/14), --lh-body (16).
+     Every number that changes (sets, reps, weights, kcal, macros, streaks, timers, dates in lists, chart labels) uses
+     font-variant-numeric: tabular-nums. All headings use text-wrap: balance.
+   RADIUS: one scale on the 8px grid. --r-sm 8 (buttons, inputs, tiles, rows), --r-md 16 (cards, toast, rest bar),
+     --r-lg 24 (bottom sheet, desktop tab bar), --r-pill. A nested element uses the same or a smaller radius than its container.
+   COLOR 60/30/10: 60% neutral (--base page), 30% surfaces (--surface cards, --raise tiles and quiet buttons), 10% accent:
+     only the one primary action on a screen (.btn.primary), the current tab, and the keyboard focus ring. Everything else
+     that looks "selected" or "active" uses --text on --base/--surface (dark chip, underline, bold). Grays are tinted with 4% of the
+     accent hue (OKLab chroma and hue pulled 4% toward --accent, lightness kept; precomputed as hex). ok (green) = done/hit only.
+     up (yellow) = weight going up only. warn (red) = errors and offline only.
+   BREAKPOINT: one wide breakpoint, min-width 600px (CSS variables can't be used inside @media, so base.css repeats the literal;
+     keep it in sync: --bp-wide = 600px).
+   MOTION: transitions are --dur-1 (150ms) for small things (press, color) and --dur-2 (200ms) for larger ones (sheets, toasts,
+     view changes), always var(--ease) (ease-out). State classes, not keyframes, so a reversal mid-way works. Under
+     prefers-reduced-motion both durations are 0ms and nothing animates.
+   SELECTED (chips, segmented control): unselected = --raise fill with --text-2 text; selected = --surface fill + --shadow-1 + bold --text.
+     No outlines, no solid dark fill, no accent (the accent is for the one primary action and the current tab).
+   LINES: borders and rules use --stroke-1 / --stroke-2, the focus ring uses --focus-ring, underlines use --underline(-strong).
+   CONTRAST: text, text-2 and muted are at least 4.5:1 on base, surface and raise in both modes (see the ratios in the build notes). */
+
+@font-face { font-family: "Sora"; font-weight: 600 700; font-style: normal; font-display: swap; src: url("../fonts/sora-var.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400 700; font-style: normal; font-display: swap; src: url("../fonts/inter-var.woff2") format("woff2"); }
 
 :root {
-  /* spacing */
-  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+  /* spacing (8px grid; --s-4 is the half-step) */
+  --s-4: 4px; --s-8: 8px; --s-16: 16px; --s-24: 24px; --s-32: 32px; --s-40: 40px; --s-48: 48px;
 
-  /* type sizes */
-  --fs-12: 12px; --fs-14: 14px; --fs-16: 16px; --fs-20: 20px; --fs-28: 28px; --fs-40: 40px; --fs-52: 52px;
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-body: "Public Sans", system-ui, -apple-system, sans-serif;
-  --lh-tight: 1; --lh-snug: 1.2; --lh-body: 1.45;
-  --track-label: .08em;
+  /* type scale */
+  --fs-12: 12px; --fs-14: 14px; --fs-16: 16px; --fs-20: 20px; --fs-24: 24px; --fs-32: 32px; --fs-40: 40px;
+  --font-display: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --lh-num: 1.1; --lh-display: 1.15; --lh-head: 1.25; --lh-small: 1.4; --lh-body: 1.5;
+  --track-label: .08em; --track-display: -.01em;
 
   /* radii */
-  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-pill: 999px;
+  --r-sm: 8px; --r-md: 16px; --r-lg: 24px; --r-pill: 999px;
 
   /* sizes */
   --tap: 44px;            /* minimum tap target */
   --control: 48px;        /* inputs, buttons, set rows */
+  --control-lg: 56px;     /* primary button, set tick, tab bar height */
   --tab-h: 56px;          /* bottom tab bar, plus the home-bar safe area */
   --header-h: 48px;
+  --rest-h: 72px;         /* rest timer bar */
+  --stroke-1: 1px; --stroke-2: 2px; --focus-ring: 3px; --underline: 1px; --underline-strong: 2px;
+  --icon: 24px;           /* Lucide icons in controls and the tab bar */
+  --clip-max-h: 60dvh; --timer-media-min: 224px; --signin-max: 420px;
   --content-max: 560px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -33,17 +58,22 @@
   --safe-right: env(safe-area-inset-right, 0px);
 
   /* motion */
-  --dur-1: 150ms; --dur-2: 200ms; --dur-3: 250ms;
-  --ease: cubic-bezier(.2, .7, .3, 1);
+  --dur-1: 150ms; --dur-2: 200ms;
+  --dur-tick: 250ms;      /* linear progress-bar smoothing between 250ms clock ticks, not a UI transition */
+  --ease: cubic-bezier(.2, .8, .2, 1);   /* ease-out for every transition */
+  --press: .98;           /* press scale on tappable things */
+  --drag-sheet-close: .3; /* drag a sheet past 30% of its height to close it */
+  --ph-blur: 8px; --ph-blur-lg: 24px; --ph-scale: 1.3;   /* blurred color-grid placeholders behind lazy images */
 
-  /* light colors */
-  --base: #eef1f4; --surface: #ffffff; --raise: #e4e9ef; --hair: #d4dae1;
-  --text: #141a21; --text-2: #47525f; --muted: #5b6673;
-  --accent: #1f4fd1; --on-accent: #ffffff; --accent-soft: #dde6fb;
+  /* light colors: grays tinted with 4% of the accent hue */
+  --base: #ebf1fa; --surface: #fbfcfe; --raise: #e1e9f5; --hair: #d2dae6;
+  --text: #121a25; --text-2: #455263; --muted: #596677;
+  --accent: #1f4fd1; --on-accent: #ffffff;
   --ok: #186c3d; --on-ok: #ffffff; --ok-soft: #dcf1e4;
   --up: #ffd23f; --on-up: #2a2100;
   --warn: #b4231f; --warn-soft: #fbe3e1;
   --scrim: rgba(8, 12, 18, .5);
+  --media-bg: #000000; --on-media: #ffffff; --media-scrim: rgba(14, 18, 23, .75);
   --shadow-1: 0 1px 2px rgba(20, 26, 33, .06), 0 8px 24px rgba(20, 26, 33, .06);
   --shadow-2: 0 4px 16px rgba(20, 26, 33, .18);
   color-scheme: light;
@@ -51,9 +81,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --base: #0e1217; --surface: #171c23; --raise: #212833; --hair: #2c3440;
-    --text: #eef2f6; --text-2: #b0bac6; --muted: #97a1af;
-    --accent: #6a8cf7; --on-accent: #0b1020; --accent-soft: #1d2a4b;
+    --base: #0d121a; --surface: #18202b; --raise: #232c3b; --hair: #2b3443;
+    --text: #ecf2fa; --text-2: #afbaca; --muted: #96a1b3;
+    --accent: #6a8cf7; --on-accent: #0b1020;
     --ok: #57c98a; --on-ok: #0b1020; --ok-soft: #15301f;
     --up: #ffd23f; --on-up: #2a2100;
     --warn: #ff7a70; --warn-soft: #3a1c1b;
@@ -65,5 +95,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-tick: 0ms; }
 }

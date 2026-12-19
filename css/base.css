@@ -12,58 +12,70 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 img, video { max-width: 100%; display: block; }
 h1, h2, h3, p { margin: 0; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+h1, h2, h3, .display, .display-xl, .h2, .h3 { text-wrap: balance; }
+:focus-visible { outline: var(--focus-ring) solid var(--accent); outline-offset: var(--stroke-2); }
 
-/* text styles */
-.display { font: 700 var(--fs-40)/var(--lh-tight) var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
-.display-xl { font: 700 var(--fs-52)/.95 var(--font-display); text-transform: uppercase; letter-spacing: .01em; text-wrap: balance; }
-.h2 { font: 700 var(--fs-28)/var(--lh-snug) var(--font-display); }
-.h3 { font: 600 var(--fs-16)/var(--lh-snug) var(--font-body); }
-.label { font: 600 var(--fs-12)/var(--lh-snug) var(--font-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
-.small { font-size: var(--fs-14); }
+/* text styles. Sora = headings and big numbers, Inter = body and UI. */
+.display { font: 700 var(--fs-32)/var(--lh-display) var(--font-display); letter-spacing: var(--track-display); }
+.display-xl { font: 700 var(--fs-40)/var(--lh-display) var(--font-display); letter-spacing: var(--track-display); }
+.h2 { font: 700 var(--fs-24)/var(--lh-head) var(--font-display); letter-spacing: var(--track-display); }
+.h3 { font: 600 var(--fs-16)/var(--lh-head) var(--font-display); }
+.label { font: 600 var(--fs-12)/var(--lh-small) var(--font-body); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+.small { font-size: var(--fs-14); line-height: var(--lh-small); }
 .muted { color: var(--muted); }
-.num { font-variant-numeric: tabular-nums; }
-.big-num { font: 700 var(--fs-28)/var(--lh-tight) var(--font-display); font-variant-numeric: tabular-nums; }
+.big-num { font: 700 var(--fs-24)/var(--lh-num) var(--font-display); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* every number that changes lines up in columns. Listed here once; rules with a `font:` shorthand repeat it after the shorthand.
+   Not on .btn or .label: Inter's tabular figures also widen the hyphen ("sign-in" looked like "sign - in"). Numeric buttons opt in below. */
+.num, .big-num, .big-target, .tl-target, .restbar-clock, .timer-clock, .timer-count, .stat .v, .meter .v, .set-nums, .tick,
+.stepper, .stepper .input, .input.code, input[inputmode="decimal"], input[inputmode="numeric"], .kv, .day-row, .tlift,
+.past-checkin, .tvl, .tag, .set-val, .sync { font-variant-numeric: tabular-nums; }
 
 /* page layout */
 .app-header {
   position: sticky; top: 0; z-index: 10; background: var(--base);
-  padding: calc(var(--s-3) + var(--safe-top)) max(var(--s-4), var(--safe-right)) var(--s-2) max(var(--s-4), var(--safe-left));
+  padding: calc(var(--s-8) + var(--safe-top)) max(var(--s-16), var(--safe-right)) var(--s-8) max(var(--s-16), var(--safe-left));
 }
 .app-header .inner {
   max-width: var(--content-max); margin: 0 auto; min-height: var(--header-h);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-16);
 }
-.app-header h1 { font: 700 var(--fs-20)/var(--lh-tight) var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
-.app-header h1 span { color: var(--accent); }
+.greeting { min-width: 0; display: flex; flex-direction: column; }
+.greet { font: 600 var(--fs-16)/var(--lh-small) var(--font-body); color: var(--text-2); }
+.gdate { font: 400 var(--fs-14)/var(--lh-small) var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 main {
-  max-width: calc(var(--content-max) + 2 * var(--s-4)); margin: 0 auto; /* padding sits outside the content width, like the header */
-  padding: var(--s-2) max(var(--s-4), var(--safe-right)) calc(var(--tab-h) + var(--safe-bottom) + var(--s-6) + var(--s-6)) max(var(--s-4), var(--safe-left));
+  max-width: calc(var(--content-max) + 2 * var(--s-16)); margin: 0 auto; /* padding sits outside the content width, like the header */
+  padding: var(--s-8) max(var(--s-16), var(--safe-right)) calc(var(--tab-h) + var(--safe-bottom) + var(--s-32) + var(--s-32)) max(var(--s-16), var(--safe-left));
 }
-.view { display: flex; flex-direction: column; gap: var(--s-4); }
-.stack { display: flex; flex-direction: column; gap: var(--s-3); }
-.row { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
-.between { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.view { display: flex; flex-direction: column; gap: var(--s-24); }
+.stack { display: flex; flex-direction: column; gap: var(--s-16); }
+.row { display: flex; align-items: center; gap: var(--s-8); flex-wrap: wrap; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: var(--s-16); }
+
+/* icons: Lucide, stroke 2 (set on the svg), sized by the font by default */
+.icon { width: 1em; height: 1em; flex: none; display: block; }
+.icon.lg { width: var(--icon); height: var(--icon); }
+.icon.inline { display: inline-block; vertical-align: -.125em; }
 
 /* bottom tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  background: var(--surface); border-top: 1px solid var(--hair);
+  background: var(--surface); border-top: var(--stroke-1) solid var(--hair);
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 .tabbar .inner { max-width: var(--content-max); margin: 0 auto; display: grid; grid-template-columns: repeat(var(--tab-count, 3), 1fr); }
 .tabbar button {
-  min-height: var(--tab-h); border: 0; background: none; color: var(--muted);
-  display: grid; place-items: center; align-content: center; gap: var(--s-1);
-  font: 600 var(--fs-12)/var(--lh-tight) var(--font-body);
+  min-height: var(--tab-h); min-width: 0; padding: 0; border: 0; background: none; color: var(--muted); white-space: nowrap;
+  display: grid; place-items: center; align-content: center; gap: var(--s-4);
+  font: 600 var(--fs-12)/var(--lh-small) var(--font-body);
 }
-.tabbar button svg { width: 24px; height: 24px; }
+.tabbar button svg { width: var(--icon); height: var(--icon); }
 .tabbar button[aria-current="page"] { color: var(--accent); }
-.tabbar button[aria-current="page"] .tab-label { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.tabbar button[aria-current="page"] .tab-label { text-decoration: underline; text-underline-offset: var(--s-4); text-decoration-thickness: var(--underline-strong); }
 
 @media (min-width: 600px) {
   .tabbar { border-top: 0; background: transparent; }
-  .tabbar .inner { background: var(--surface); border: 1px solid var(--hair); border-bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .tabbar .inner { background: var(--surface); border: var(--stroke-1) solid var(--hair); border-bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
 }
