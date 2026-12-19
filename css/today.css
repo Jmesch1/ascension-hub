@@ -16,6 +16,8 @@
 .tile-v.text { font-size: var(--fs-24); line-height: var(--lh-head); }
 .tile-v.none { font: 400 var(--fs-16)/var(--lh-body) var(--font-body); color: var(--muted); letter-spacing: 0; }
 .tile-v[data-ok] { color: var(--ok); }
+.tile.wide { grid-column: 1 / -1; }
+.tile.wide .tile-acts { flex-direction: row; flex-wrap: wrap; gap: var(--s-8) var(--s-24); }
 .tile-unit { font: 400 var(--fs-14)/var(--lh-num) var(--font-body); color: var(--muted); }
 .tile-acts { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-8); padding-top: var(--s-8); }
 .tile .btn.text { min-height: var(--tap); padding: 0; justify-content: flex-start; font-size: var(--fs-14); }

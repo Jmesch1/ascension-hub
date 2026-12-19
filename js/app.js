@@ -6,7 +6,7 @@ import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
 import { renderLift } from './tabs/lift.js';
 import { renderToday } from './tabs/today.js';
-import { bindFood, bindCheck, bindGroc } from './tabs/body.js';
+import { bindCheck } from './tabs/body.js';
 import { renderMob, tonightKey } from './tabs/mobility.js';
 import { prefetch } from './media.js';
 import * as LL from './logic/lift.js';
@@ -19,16 +19,14 @@ import { isLoading } from './ui/skeleton.js';
 const $ = s => document.querySelector(s);
 
 // Lucide icon per tab (paths live in ui/icons.js).
-const ICONS = { today: 'sun', lift: 'dumbbell', food: 'utensils', mob: 'person-standing', check: 'calendar-check', groc: 'shopping-cart' };
+const ICONS = { today: 'sun', lift: 'dumbbell', mob: 'person-standing', check: 'calendar-check' };
 
-// Same six tabs as the old hub.
+// Four tabs.
 const TABS = [
   { id: 'today', label: 'Today', render: renderToday },
   { id: 'lift', label: 'Lift', render: renderLift },
-  { id: 'food', label: 'Food', render: bindFood },
   { id: 'mob', label: 'Mobility', render: renderMob },
   { id: 'check', label: 'Check-in', render: bindCheck },
-  { id: 'groc', label: 'Grocery', render: bindGroc },
 ];
 
 function placeholder(title, text) {
@@ -42,7 +40,9 @@ function placeholder(title, text) {
 /* ---------- routing ---------- */
 const tabFromHash = () => {
   const h = location.hash.slice(1);
-  return TABS.some(t => t.id === h) ? h : (localStorage.getItem('asc-tab') || 'today');
+  // Unknown hashes (old #food / #groc bookmarks) and a stale saved tab fall back to Today.
+  const saved = localStorage.getItem('asc-tab');
+  return TABS.some(t => t.id === h) ? h : TABS.some(t => t.id === saved) ? saved : 'today';
 };
 let current = null;
 

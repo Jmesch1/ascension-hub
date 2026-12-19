@@ -1,7 +1,7 @@
 // Service worker: makes the app open instantly and work offline.
 // App files: served from the cache right away, refreshed in the background (the next open gets the update).
 // Bump VERSION whenever the list of app files changes.
-const VERSION = 'v12';
+const VERSION = 'v13';
 const SHELL = `shell-${VERSION}`;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',

@@ -28,8 +28,8 @@ h1, h2, h3, .display, .display-xl, .h2, .h3 { text-wrap: balance; }
 
 /* every number that changes lines up in columns. Listed here once; rules with a `font:` shorthand repeat it after the shorthand.
    Not on .btn or .label: Inter's tabular figures also widen the hyphen ("sign-in" looked like "sign - in"). Numeric buttons opt in below. */
-.num, .big-num, .big-target, .tl-target, .restbar-clock, .timer-clock, .timer-count, .stat .v, .meter .v, .set-nums, .tick,
-.stepper, .stepper .input, .input.code, input[inputmode="decimal"], input[inputmode="numeric"], .kv, .day-row, .tlift,
+.num, .big-num, .big-target, .tl-target, .restbar-clock, .timer-clock, .timer-count, .stat .v, .set-nums, .tick,
+.stepper, .stepper .input, .input.code, input[inputmode="decimal"], input[inputmode="numeric"], .kv, .tlift,
 .past-checkin, .tvl, .tag, .set-val, .sync { font-variant-numeric: tabular-nums; }
 
 /* page layout */

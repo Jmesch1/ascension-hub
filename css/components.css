@@ -12,8 +12,8 @@
   transition: transform var(--dur-1) var(--ease);
 }
 /* press feedback: transform only */
-.btn:active, .card[role="button"]:active, a.card:active, button.xrow:active, .chip:active, .seg button:active, .tabbar button:active, .day-row:active, .pick-row:active { transform: scale(var(--press)); }
-.card[role="button"], a.card, button.xrow, .chip, .seg button, .tabbar button, .day-row, .pick-row { transition: transform var(--dur-1) var(--ease); }
+.btn:active, .card[role="button"]:active, a.card:active, button.xrow:active, .chip:active, .seg button:active, .tabbar button:active, .pick-row:active { transform: scale(var(--press)); }
+.card[role="button"], a.card, button.xrow, .chip, .seg button, .tabbar button, .pick-row { transition: transform var(--dur-1) var(--ease); }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); min-height: var(--control-lg); font-weight: 700; }
 .btn.block { width: 100%; }

@@ -5,7 +5,7 @@
    TYPE: one scale, 12 14 16 20 24 32 40 (--fs-*). Sora (--font-display, 600/700) = headings, display text and big numbers.
      Inter (--font-body, 400-700) = body and UI. Small .label caps stay; large Sora headings are sentence case, never all-caps.
      Line-height by role: --lh-num (stats, big numbers), --lh-display (32/40), --lh-head (20/24), --lh-small (12/14), --lh-body (16).
-     Every number that changes (sets, reps, weights, kcal, macros, streaks, timers, dates in lists, chart labels) uses
+     Every number that changes (sets, reps, weights, streaks, timers, dates in lists, chart labels) uses
      font-variant-numeric: tabular-nums. All headings use text-wrap: balance.
    RADIUS: one scale on the 8px grid. --r-sm 8 (buttons, inputs, tiles, rows), --r-md 16 (cards, toast, rest bar),
      --r-lg 24 (bottom sheet, desktop tab bar), --r-pill. A nested element uses the same or a smaller radius than its container.

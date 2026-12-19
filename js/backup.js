@@ -32,7 +32,7 @@ export function toRows(data) {
   if (st.draft) rows.app_state.push({ key: 'draft', value: st.draft });
   for (const [key, value] of Object.entries(data.app_state || {})) rows.app_state.push({ key, value });
 
-  // Anything this app doesn't use yet (food, check-ins, groceries, program copy...) is kept
+  // Anything this app doesn't use yet (check-ins, program copy, older Food/Grocery rows...) is kept
   // untouched in app_state so nothing in the file is ever dropped.
   const known = new Set(['sessions', 'state', 'weights', 'mob', 'app_state', 'exportedAt', 'version', 'app']);
   for (const [k, v] of Object.entries(data)) if (!known.has(k)) rows.app_state.push({ key: 'legacy_' + k, value: v });

@@ -4,7 +4,6 @@ import * as L from '../logic/lift.js';
 import * as M from '../logic/mobility.js';
 import { PHASE } from '../data/program.js';
 import { finishRest, showLogView } from './lift.js';
-import { PLAN } from './body.js';
 import { tonightKey, doneTonight, runRoutine, markDone, showRoutine } from './mobility.js';
 import { toast } from '../ui/toast.js';
 import { hydrate } from '../media.js';
@@ -68,19 +67,14 @@ export function renderToday(v) {
 
   // tiles
   const mk = tonightKey(), r = M.routineById(mk), mdone = doneTonight();
-  const f = store.get('app_state', 'food:' + t)?.value;
   const ws = weights(), lastW = ws[0], wToday = !!lastW && lastW.date === t;
   const lastSess = L.sortedSessions(st.sessions).find(s => s.day !== 'rest');
   const tiles = `<div class="tiles">
-      <section class="card tile" aria-labelledby="t-mob"><h2 class="label" id="t-mob">Mobility</h2>
+      <section class="card tile wide" aria-labelledby="t-mob"><h2 class="label" id="t-mob">Mobility</h2>
         <div class="tile-v num"${mdone ? ' data-ok' : ''}>${mdone ? 'Done' : M.fmtMin(M.totalMin(r))}</div>
         <p class="small muted">Tonight · ${r.items.length} moves</p>
         <div class="tile-acts"><button class="btn text" type="button" data-t="mobstart">Start timer</button>
           <button class="btn text" type="button" data-t="mobdone">${mdone ? 'Mark not done' : 'Mark done'}</button></div></section>
-      <section class="card tile" aria-labelledby="t-food"><h2 class="label" id="t-food">Food today</h2>
-        ${f && f.kcal != null ? `<div class="tile-v num">${Math.round(f.kcal).toLocaleString()} <span class="tile-unit">kcal</span></div>` : '<div class="tile-v none">Not entered yet</div>'}
-        <p class="small muted num">${f && f.protein != null ? `${Math.round(f.protein)} / ${PLAN.protein} g protein` : 'Log in Cronometer first.'}</p>
-        <div class="tile-acts"><button class="btn text" type="button" data-t="food"${f ? ' aria-label="Edit food"' : ''}>${f ? 'Edit' : 'Enter totals'}</button></div></section>
       <section class="card tile" aria-labelledby="t-wt"><h2 class="label" id="t-wt">Morning weight</h2>
         ${wToday ? `<div class="tile-v num">${r1(lastW.lb)} <span class="tile-unit">lb</span></div>` : '<div class="tile-v none">Not logged yet</div>'}
         <p class="small muted num">${!wToday && lastW ? `Last ${r1(lastW.lb)} lb · ${L.shortDate(lastW.date).replace(' ', '\u00a0')}` : `Goal ${PHASE.goalLo}–${PHASE.goalHi} lb by ${L.shortDate(PHASE.end)}`}</p>
@@ -156,7 +150,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if (!b) return;
   const a = b.dataset.t;
   if (a === 'lift') location.hash = '#lift';
-  else if (a === 'food') location.hash = '#food';
   else if (a === 'check') location.hash = '#check';
   else if (a === 'rest') finishRest(() => redraw());
   else if (a === 'warm') { showRoutine('warm'); location.hash = '#mob'; }
