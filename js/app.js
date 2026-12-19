@@ -1,5 +1,6 @@
 // App startup: sign-in gate, bottom tabs, hash routing, online/offline state.
 import { sb, configured, renderSignIn } from './auth.js';
+import { SUPABASE_URL } from './config.js';
 import { toast, dismissToast } from './ui/toast.js';
 import * as store from './store.js';
 import { openDataSheet } from './ui/datasheet.js';
@@ -150,16 +151,45 @@ function warmToday() {
 }
 store.onChange(e => { if (e && e.pulled) warmToday(); });
 
+// The user id the app is running for (null while signed out). Guards against starting twice.
+let started = null;
+function openApp(uid) {
+  if (started === uid) return;
+  started = uid;
+  showApp(); store.start(sb, uid); warmToday();
+}
+
+// supabase-js stores the session under sb-<project-ref>-auth-token.
+const storageKey = sb.auth.storageKey || `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+const storedUserId = () => { try { return JSON.parse(localStorage.getItem(storageKey))?.user?.id || null; } catch { return null; } };
+
 async function boot() {
   if (preview) return showApp();
   if (!configured) return showSignIn();
-  const { data } = await sb.auth.getSession();
+  // Open right away if this phone has a saved sign-in, so a slow network never shows a blank screen.
+  if (storedUserId()) openApp(storedUserId());
+  const { data, error } = await sb.auth.getSession();
   session = data.session;
-  if (session) { showApp(); store.start(sb, session.user.id); warmToday(); } else showSignIn();
+  if (session) openApp(session.user.id);
+  else if (storedUserId()) {
+    // A stored session survives a failed refresh (e.g. a network blip at cold start), so stay in and retry.
+    if (error) console.warn('Session check failed, staying signed in:', error.message);
+    const retry = async () => {
+      if (session) return;
+      const r = await sb.auth.getSession();
+      if (r.data.session) { session = r.data.session; openApp(r.data.session.user.id); }
+    };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retry(); });
+  } else { started = null; store.stop(); showSignIn(); }
   sb.auth.onAuthStateChange((event, s) => {
     session = s;
-    if (event === 'SIGNED_IN' && $('#app').hidden) { showApp(); store.start(sb, s.user.id); toast('Signed in.'); }
-    if (event === 'SIGNED_OUT') { store.stop(); showSignIn(); }
+    if (s && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && started !== s.user.id) {
+      const fresh = started === null;
+      openApp(s.user.id);
+      if (fresh && event === 'SIGNED_IN') toast('Signed in.');
+    }
+    if (event === 'SIGNED_OUT') { started = null; store.stop(); showSignIn(); }
   });
 }
 boot();
