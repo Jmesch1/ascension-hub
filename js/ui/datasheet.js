@@ -8,6 +8,7 @@ import { LIB, clipOf, stillOf } from '../data/library.js';
 import { CLIPS } from '../data/clips.js';
 import * as M from '../logic/mobility.js';
 import { icon } from './icons.js';
+import { authLog } from '../auth.js';
 
 const OK = '[[ok]]', NO = '[[no]]';   // swapped for Lucide check / x icons after the text is escaped
 const NAMES = { sessions: 'Workouts', targets: 'Lift targets', swaps: 'Swaps', mobility: 'Mobility nights', weights: 'Weigh-ins', app_state: 'Other saved items' };
@@ -18,6 +19,8 @@ const ago = iso => {
   const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
   return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(iso).toLocaleString();
 };
+
+const authLogText = () => authLog().map(e => `${String(e.t || '').slice(5, 19).replace('T', ' ')}Z ${String(e.what ?? '')}${e.n > 1 ? ` x${e.n}` : ''}`.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))).join('\n') || 'No entries yet.';
 
 export function openDataSheet({ sb, email }) {
   openSheet('Your data', body => {
@@ -41,6 +44,7 @@ export function openDataSheet({ sb, email }) {
         <p class="msg" id="d-msg" role="status"></p>
         ${sb ? '<div class="stack"><span class="label">Clips on this phone</span><p class="small" id="d-save-out" role="status" aria-busy="true"><span class="skel bar"></span></p><button class="btn block" type="button" id="d-save">Save all clips</button></div>' : ''}
         ${sb ? '<button class="btn quiet" type="button" id="d-media">Check videos</button><div class="small" id="d-media-out" role="status"></div>' : ''}
+        ${sb ? `<details><summary class="small muted">Sign-in log</summary><pre class="authlog">${authLogText()}</pre></details>` : ''}
         ${email ? `<div class="between"><span class="small muted">Signed in as ${email.replace(/[<>&"]/g, '')}</span><button class="btn text" type="button" id="d-out">Sign out</button></div>` : ''}`;
       const sync = body.querySelector('#d-sync');
       if (sync) sync.onclick = async () => { sync.disabled = true; await store.syncNow(); draw(); };

@@ -1,5 +1,5 @@
 // App startup: sign-in gate, bottom tabs, hash routing, online/offline state.
-import { sb, configured, renderSignIn } from './auth.js';
+import { sb, configured, renderSignIn, logAuth } from './auth.js';
 import { SUPABASE_URL } from './config.js';
 import { toast, dismissToast } from './ui/toast.js';
 import * as store from './store.js';
@@ -170,6 +170,7 @@ async function boot() {
   if (storedUserId()) openApp(storedUserId());
   const { data, error } = await sb.auth.getSession();
   session = data.session;
+  if (error) logAuth('getSession error: ' + error.message);
   if (session) openApp(session.user.id);
   else if (storedUserId()) {
     // A stored session survives a failed refresh (e.g. a network blip at cold start), so stay in and retry.
@@ -177,6 +178,7 @@ async function boot() {
     const retry = async () => {
       if (session) return;
       const r = await sb.auth.getSession();
+      if (r.error) logAuth('getSession retry error: ' + r.error.message);
       if (r.data.session) { session = r.data.session; openApp(r.data.session.user.id); }
     };
     window.addEventListener('online', retry);

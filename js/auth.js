@@ -1,14 +1,48 @@
 // Sign-in with an emailed 6-digit code (works inside the iPhone Home Screen app)
 // or the magic link in the same email (works when opened in the same browser).
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { authStorage } from './authStorage.js';
 
 export const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 
+// Auth debug logger: keep only refresh / session-removal labels plus Error-like details. Never serialize the args
+// themselves (they hold full sessions and tokens).
+const WATCH = ['_callRefreshToken', 'refresh', 'commit guard', '_removeSession'];
+function errBits(a) {
+  const e = a && typeof a === 'object' ? (a.message || a.status || a.code ? a : a.error) : null;
+  if (!e || typeof e !== 'object') return '';
+  return [e.name, e.status, e.code, typeof e.message === 'string' ? e.message : ''].filter(x => x !== undefined && x !== '').join(' ');
+}
+function gotrueDebug(...args) {
+  try {
+    const label = args.find(a => typeof a === 'string' && WATCH.some(w => a.includes(w)) && !a.includes('_autoRefreshTokenTick'));
+    if (!label) return;
+    const bits = args.map(errBits).filter(Boolean).join(' | ');
+    logAuth(`gotrue: ${label.replace(/^#/, '')}${bits ? ' - ' + bits : ''}`);
+  } catch {}
+}
+
 export const sb = configured
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storage: authStorage, debug: gotrueDebug },
     })
   : null;
+authStorage.onError = () => logAuth('idb write failed');
+
+// Small diagnostic trail (last 50 entries) so a surprise sign-out can be explained from a screenshot.
+const LOG_KEY = 'asc-auth-log';
+export const authLog = () => {
+  try { const l = JSON.parse(localStorage.getItem(LOG_KEY)); return Array.isArray(l) ? l.filter(e => e && typeof e === 'object') : []; } catch { return []; }
+};
+export function logAuth(what) {
+  try {
+    const l = authLog(), w = String(what).slice(0, 160), last = l[l.length - 1], t = new Date().toISOString();
+    if (last && last.what === w) { last.t = t; last.n = (Number(last.n) || 1) + 1; }
+    else l.push({ t, what: w });
+    localStorage.setItem(LOG_KEY, JSON.stringify(l.slice(-50)));
+  } catch {}
+}
+if (sb) sb.auth.onAuthStateChange((event, s) => logAuth(`${event}${s ? ' ' + s.user.id.slice(0, 8) : ''}`));
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
