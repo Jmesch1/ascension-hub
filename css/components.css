@@ -28,7 +28,6 @@
   background: var(--base); border: var(--stroke-1) solid var(--hair); border-radius: var(--r-sm);
   font-size: var(--fs-20); /* 16px+ stops iPhone from zooming on focus */
 }
-.input.code { font: 700 var(--fs-24)/var(--lh-num) var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .3em; text-align: center; }
 
 /* tags: never color alone, always a word */
 .tag { display: inline-flex; align-items: center; gap: var(--s-4); padding: var(--s-4) var(--s-8); border-radius: var(--r-pill); font: 700 var(--fs-12)/var(--lh-small) var(--font-body); font-variant-numeric: tabular-nums; }

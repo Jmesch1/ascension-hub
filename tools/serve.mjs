@@ -1,4 +1,4 @@
-// Local test server: node tools/serve.mjs  ->  http://localhost:8000/?preview
+// Local test server: node tools/serve.mjs  ->  http://localhost:8000/?preview   (PORT=0 picks a free port)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -13,4 +13,4 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': types[extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   } catch { res.writeHead(404); res.end('Not found'); }
-}).listen(8000, '127.0.0.1', () => console.log('http://localhost:8000/?preview'));
+}).listen(Number(process.env.PORT ?? 8000), '127.0.0.1', function () { console.log(`http://localhost:${this.address().port}/?preview`); });

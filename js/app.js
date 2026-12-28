@@ -1,5 +1,5 @@
 // App startup: sign-in gate, bottom tabs, hash routing, online/offline state.
-import { sb, configured, renderSignIn, logAuth } from './auth.js';
+import { sb, configured, renderSignIn, takeLinkError, logAuth } from './auth.js';
 import { SUPABASE_URL } from './config.js';
 import { toast, dismissToast } from './ui/toast.js';
 import * as store from './store.js';
@@ -127,11 +127,11 @@ function showApp() {
   drawSync();
   go(tabFromHash());
 }
-function showSignIn() {
+function showSignIn(linkFailed) {
   $('#app').hidden = true;
   const s = $('#signin');
   s.hidden = false;
-  renderSignIn(s);
+  renderSignIn(s, linkFailed);
 }
 
 // Local preview without signing in (only on this Mac, for layout checks): http://localhost:8000/?preview
@@ -170,6 +170,7 @@ async function boot() {
   if (storedUserId()) openApp(storedUserId());
   const { data, error } = await sb.auth.getSession();
   session = data.session;
+  const linkFailed = takeLinkError();
   if (error) logAuth('getSession error: ' + error.message);
   if (session) openApp(session.user.id);
   else if (storedUserId()) {
@@ -183,7 +184,7 @@ async function boot() {
     };
     window.addEventListener('online', retry);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retry(); });
-  } else { started = null; store.stop(); showSignIn(); }
+  } else { started = null; store.stop(); showSignIn(linkFailed); }
   sb.auth.onAuthStateChange((event, s) => {
     session = s;
     if (s && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && started !== s.user.id) {
@@ -201,15 +202,18 @@ if ('serviceWorker' in navigator && !preview) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   // A new version took over: reload right away if the app just opened,
   // otherwise wait until you leave and come back, so it never interrupts a set or the timer.
+  // Never while a sheet is open or the sign-in form has typing in it; it stays pending until a later return.
+  const busy = () => !!document.querySelector('.sheet:not([inert])')
+    || (!$('#signin').hidden && [...document.querySelectorAll('#signin input')].some(i => i.value !== i.defaultValue));
   const openedAt = Date.now();
   let updateReady = false;
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;                       // first install, nothing to update
-    if (Date.now() - openedAt < 4000 && !typing()) location.reload();
+    if (Date.now() - openedAt < 4000 && !typing() && !busy()) location.reload();
     else updateReady = true;
   });
   document.addEventListener('visibilitychange', () => {
-    if (updateReady && document.visibilityState === 'visible' && !document.querySelector('.timer:not([hidden])')) location.reload();
+    if (updateReady && document.visibilityState === 'visible' && !document.querySelector('.timer:not([hidden])') && !busy()) location.reload();
   });
 }

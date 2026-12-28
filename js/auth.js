@@ -1,5 +1,6 @@
-// Sign-in with an emailed 6-digit code (works inside the iPhone Home Screen app)
-// or the magic link in the same email (works when opened in the same browser).
+// Sign-in with email and password, which iPhone Passwords / Face ID can fill inside the Home Screen app.
+// An emailed sign-in link is the fallback for setting a first password; it only completes in the browser that
+// asked for it, so the Home Screen app (separate storage from Safari) never sends one.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { authStorage } from './authStorage.js';
 
@@ -46,7 +47,21 @@ if (sb) sb.auth.onAuthStateChange((event, s) => logAuth(`${event}${s ? ' ' + s.u
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function renderSignIn(root) {
+// After supabase-js has read the address (await getSession first): a link that worked had its code removed, so
+// anything left is a failed one (expired, or opened in a browser that didn't ask for it). Removes it from the
+// address and returns true. Tab hashes like #today are left alone.
+export function takeLinkError() {
+  const url = new URL(location.href), hash = new URLSearchParams(url.hash.slice(1));
+  const failed = p => ['code', 'error', 'error_code'].some(k => p.has(k));
+  const inQuery = failed(url.searchParams), inHash = failed(hash);
+  if (!inQuery && !inHash) return false;
+  if (inQuery) ['code', 'error', 'error_code', 'error_description', 'sb_flow_id'].forEach(k => url.searchParams.delete(k));
+  if (inHash) url.hash = '';
+  history.replaceState(history.state, '', url);
+  return true;
+}
+
+export function renderSignIn(root, linkFailed = false) {
   if (!configured) {
     root.innerHTML = `
       <div class="brand" id="signin-title">Ascension<span>Hub</span></div>
@@ -54,62 +69,73 @@ export function renderSignIn(root) {
       <p class="small muted">The app doesn't know your Supabase project yet. Add the Project URL and anon key to js/config.js.</p></div>`;
     return;
   }
-  let email = localStorage.getItem('asc-email') || '';
-  const step1 = () => {
-    root.innerHTML = `
-      <div class="brand" id="signin-title">Ascension<span>Hub</span></div>
-      <form class="card" id="f1" novalidate>
-        <label class="field"><span>Email</span>
-          <input class="input" id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required value="${esc(email)}"></label>
-        <button class="btn primary block" type="submit">Email me a sign-in code</button>
-        <p class="msg" id="m1" role="status"></p>
-      </form>`;
-    const f = root.querySelector('#f1'), m = root.querySelector('#m1');
-    f.onsubmit = async e => {
-      e.preventDefault();
-      email = root.querySelector('#em').value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(email)) { m.textContent = 'Enter your email address.'; m.className = 'msg err'; return; }
-      f.querySelector('button').disabled = true; m.className = 'msg'; m.textContent = 'Sending...';
-      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-      f.querySelector('button').disabled = false;
-      if (error) {
-        m.className = 'msg err';
-        m.textContent = /signups? not allowed|not allowed/i.test(error.message)
-          ? "That email isn't the account for this app. Check the spelling."
-          : /rate|seconds/i.test(error.message)
-            ? 'Too many tries. Wait a minute, then send the code again.'
-            : navigator.onLine ? `Couldn't send the code: ${error.message}` : "You're offline. Connect to the internet, then try again.";
-        return;
-      }
-      localStorage.setItem('asc-email', email);
-      step2();
-    };
+  const email = localStorage.getItem('asc-email') || '';
+  root.innerHTML = `
+    <div class="brand" id="signin-title">Ascension<span>Hub</span></div>
+    <form class="card" id="f1" novalidate>
+      <label class="field"><span>Email</span>
+        <input class="input" id="em" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${esc(email)}"></label>
+      <label class="field"><span>Password</span>
+        <input class="input" id="pw" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary block" type="submit">Sign in</button>
+      <p class="msg" id="m1" role="status"></p>
+      <button class="btn text" type="button" id="link">Email me a sign-in link</button>
+    </form>`;
+  const f = root.querySelector('#f1'), m = root.querySelector('#m1'), link = root.querySelector('#link');
+  const say = (text, err) => { m.className = err ? 'msg err' : 'msg'; m.textContent = text; };
+  const typedEmail = () => {
+    const v = root.querySelector('#em').value.trim();
+    if (/^\S+@\S+\.\S+$/.test(v)) return v;
+    say('Enter your email address.', true);
+    return null;
   };
-  const step2 = () => {
-    root.innerHTML = `
-      <div class="brand" id="signin-title">Ascension<span>Hub</span></div>
-      <form class="card" id="f2" novalidate>
-        <p class="small">We emailed a 6-digit code to <b>${esc(email)}</b>. Type it here.</p>
-        <p class="small"><b>Don't tap the link in the email.</b> It signs in Safari, not this app, and can use up your code.</p>
-        <label class="field"><span>6-digit code</span>
-          <input class="input code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></label>
-        <button class="btn primary block" type="submit">Sign in</button>
-        <p class="msg" id="m2" role="status"></p>
-        <button class="btn text" type="button" id="back">Use a different email or resend</button>
-      </form>`;
-    const f = root.querySelector('#f2'), m = root.querySelector('#m2'), c = root.querySelector('#code');
-    c.focus();
-    root.querySelector('#back').onclick = step1;
-    f.onsubmit = async e => {
-      e.preventDefault();
-      const token = c.value.replace(/\D/g, '');
-      if (token.length < 6) { m.textContent = 'The code is 6 digits.'; m.className = 'msg err'; return; }
-      f.querySelector('button[type=submit]').disabled = true; m.className = 'msg'; m.textContent = 'Checking...';
-      const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-      f.querySelector('button[type=submit]').disabled = false;
-      if (error) { m.className = 'msg err'; m.textContent = "That code didn't work. It may have expired. Send a new one."; }
-      // success: onAuthStateChange in app.js swaps to the app
-    };
+
+  if (linkFailed) say("That link didn't work here. It may have expired or opened in a different browser. Send a new one from this browser.", true);
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const address = typedEmail();
+    if (!address) return;
+    const password = root.querySelector('#pw').value;     // used exactly as typed
+    if (!password) return say('Enter your password.', true);
+    const btn = f.querySelector('button[type=submit]');
+    btn.disabled = true; say('Signing in...');
+    let error;
+    try { ({ error } = await sb.auth.signInWithPassword({ email: address, password })); }
+    catch (x) { error = x; }
+    finally { btn.disabled = false; }
+    if (error) {
+      return say(!navigator.onLine ? "You're offline. Connect to the internet, then try again."
+        : error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)
+          ? "Wrong email or password. If you haven't set a password yet, use the email link below."
+          : error.status === 429 || /rate limit|seconds/i.test(error.message)
+            ? 'Too many tries. Wait a minute, then try again.'
+            : `Couldn't sign in: ${error.message}`, true);
+    }
+    localStorage.setItem('asc-email', address);
+    say('');
+    // success: onAuthStateChange in app.js swaps to the app
   };
-  step1();
+
+  link.onclick = async () => {
+    if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
+      return say('Email links only work in Safari. Open jmesch1.github.io/ascension-hub in Safari, sign in with a link there, then set a password under Synced.');
+    }
+    const address = typedEmail();
+    if (!address) return;
+    link.disabled = true; say('Sending...');
+    let error;
+    try { ({ error } = await sb.auth.signInWithOtp({ email: address, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } })); }
+    catch (x) { error = x; }
+    finally { link.disabled = false; }
+    if (error) {
+      return say(/signups? not allowed|not allowed/i.test(error.message)
+        ? "That email isn't the account for this app. Check the spelling."
+        : /rate|seconds/i.test(error.message)
+          ? 'Too many tries. Wait a minute, then send the link again.'
+          : navigator.onLine ? `Couldn't send the link: ${error.message}` : "You're offline. Connect to the internet, then try again.", true);
+    }
+    localStorage.setItem('asc-email', address);
+    say('Check your email and open the link in this same browser. Then tap Synced and set a password.');
+  };
 }

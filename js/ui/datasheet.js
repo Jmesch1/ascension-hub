@@ -1,4 +1,4 @@
-// "Your data" sheet, opened from the sync pill: sync status, import, export, sign out.
+// "Your data" sheet, opened from the sync pill: sync status, import, export, password, sign out.
 import * as store from '../store.js';
 import { toRows, importRows, downloadExport } from '../backup.js';
 import { openSheet, closeSheet } from './sheet.js';
@@ -24,6 +24,10 @@ const authLogText = () => authLog().map(e => `${String(e.t || '').slice(5, 19).r
 
 export function openDataSheet({ sb, email }) {
   openSheet('Your data', body => {
+    // draw() rewrites only `top` and `tail`; the password form between them is built once, so a redraw never wipes typing.
+    const top = document.createElement('div'), tail = document.createElement('div');
+    top.className = tail.className = 'stack';
+    body.append(top, ...(sb && email ? [passwordSection(sb, email)] : []), tail);
     const draw = () => {
       const st = store.syncStatus(), c = store.localCounts();
       const line = st.state === 'local' ? 'Saved on this device only (not connected to Supabase).'
@@ -31,7 +35,7 @@ export function openDataSheet({ sb, email }) {
         : st.state === 'error' ? st.message
         : st.pending ? `Uploading ${st.pending} change${st.pending === 1 ? '' : 's'}...`
         : st.lastSync ? `Everything is synced. Last checked ${ago(st.lastSync)}.` : 'Checking for changes...';
-      body.innerHTML = `
+      top.innerHTML = `
         <div class="card flat">
           <span class="label">Sync</span>
           <p class="small ${st.state === 'error' ? 'msg err' : ''}" role="status">${line}</p>
@@ -43,7 +47,8 @@ export function openDataSheet({ sb, email }) {
         <input id="d-file" type="file" accept="application/json,.json" class="sr-only">
         <p class="msg" id="d-msg" role="status"></p>
         ${sb ? '<div class="stack"><span class="label">Clips on this phone</span><p class="small" id="d-save-out" role="status" aria-busy="true"><span class="skel bar"></span></p><button class="btn block" type="button" id="d-save">Save all clips</button></div>' : ''}
-        ${sb ? '<button class="btn quiet" type="button" id="d-media">Check videos</button><div class="small" id="d-media-out" role="status"></div>' : ''}
+        ${sb ? '<button class="btn quiet" type="button" id="d-media">Check videos</button><div class="small" id="d-media-out" role="status"></div>' : ''}`;
+      tail.innerHTML = `
         ${sb ? `<details><summary class="small muted">Sign-in log</summary><pre class="authlog">${authLogText()}</pre></details>` : ''}
         ${email ? `<div class="between"><span class="small muted">Signed in as ${email.replace(/[<>&"]/g, '')}</span><button class="btn text" type="button" id="d-out">Sign out</button></div>` : ''}`;
       const sync = body.querySelector('#d-sync');
@@ -57,11 +62,51 @@ export function openDataSheet({ sb, email }) {
       const out = body.querySelector('#d-out');
       if (out) out.onclick = async () => {
         if (store.pendingCount()) { body.querySelector('#d-msg').textContent = 'Some changes are still uploading. Connect to the internet and sync first, so nothing is lost.'; body.querySelector('#d-msg').className = 'msg err'; return; }
-        closeSheet(); store.stop(); store.wipeLocal(); await sb.auth.signOut();
+        closeSheet(); store.stop(); store.wipeLocal();
+        await sb.auth.signOut({ scope: 'local' });   // this browser only (Safari and the Home Screen app stay separate); clears even offline
       };
     };
     draw();
   });
+}
+
+const MIN_PASSWORD = 12;
+function passwordSection(sb, email) {
+  const el = document.createElement('details');
+  el.innerHTML = `<summary class="small muted">Set a password</summary>
+    <form class="stack" id="d-pw" novalidate>
+      <p class="small muted">At least ${MIN_PASSWORD} characters. Use it to sign in on your Home Screen app.</p>
+      <input class="sr-only" type="email" name="username" autocomplete="username" value="${email.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]))}" readonly tabindex="-1" aria-hidden="true">
+      <label class="field"><span>New password</span>
+        <input class="input" id="d-pw1" name="new-password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
+      <label class="field"><span>Confirm password</span>
+        <input class="input" id="d-pw2" name="confirm-password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD}" required></label>
+      <button class="btn" type="submit">Save password</button>
+      <p class="msg" id="d-pw-msg" role="status"></p>
+    </form>`;
+  const form = el.querySelector('form'), one = el.querySelector('#d-pw1'), two = el.querySelector('#d-pw2'), msg = el.querySelector('#d-pw-msg');
+  const say = (text, err) => { msg.className = err ? 'msg err' : 'msg'; msg.textContent = text; };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (one.value.length < MIN_PASSWORD) return say(`Use at least ${MIN_PASSWORD} characters.`, true);
+    if (one.value !== two.value) return say("The two passwords don't match.", true);
+    const btn = form.querySelector('button');
+    btn.disabled = true; say('Saving...');
+    let error;
+    try { ({ error } = await sb.auth.updateUser({ password: one.value })); }
+    catch (x) { error = x; }
+    finally { btn.disabled = false; }
+    if (error) {
+      return say(!navigator.onLine ? "You're offline. Connect to the internet, then try again."
+        : error.code === 'weak_password' ? 'That password is too weak. Try a longer one that is harder to guess.'
+        : error.code === 'same_password' ? "That's already your password. Choose a different one, or keep using it."
+        : error.code === 'reauthentication_needed' ? 'For security, sign out, sign in again, then retry.'
+        : `Couldn't save the password: ${error.message}`, true);
+    }
+    one.value = two.value = '';
+    say('Password saved. Use it to sign in on your Home Screen app. Other devices may need to sign in again.');
+  };
+  return el;
 }
 
 async function runImport(file, body, sb, draw) {
