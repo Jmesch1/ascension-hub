@@ -89,7 +89,8 @@ export function renderSignIn(root) {
     root.innerHTML = `
       <div class="brand" id="signin-title">Ascension<span>Hub</span></div>
       <form class="card" id="f2" novalidate>
-        <p class="small">We emailed a code to <b>${esc(email)}</b>. Type it here.</p>
+        <p class="small">We emailed a 6-digit code to <b>${esc(email)}</b>. Type it here.</p>
+        <p class="small"><b>Don't tap the link in the email.</b> It signs in Safari, not this app, and can use up your code.</p>
         <label class="field"><span>6-digit code</span>
           <input class="input code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></label>
         <button class="btn primary block" type="submit">Sign in</button>
